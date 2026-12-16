@@ -10,7 +10,7 @@ export default async request=>{
   if(request.method!=='POST')return json({error:'طريقة الطلب غير مدعومة.'},405);
   const key=process.env.GEMINI_API_KEY;
   if(!key)return json({error:'مفتاح الذكاء الاصطناعي غير مضبوط في Netlify.'},503);
-  const token=(request.headers.get('authorization')||'').replace(/^Bearer\\s+/i,'');
+  const token=(request.headers.get('authorization')||'').replace(/^Bearer\s+/i,'');
   if(!token)return json({error:'سجّل الدخول من جديد.'},401);
   const body=await request.json();
   const apiKey=String(body.firebaseApiKey||'');
