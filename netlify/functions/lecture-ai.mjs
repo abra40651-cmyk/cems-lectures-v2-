@@ -118,8 +118,6 @@ export default async (request) => {
     const usageKey = `_ai_usage/${user.uid}/${day}`;
     const used = Number(await store.get(usageKey, { type: 'text' }) || 0);
     if (used >= 10) return fail('وصلت للحد اليومي: 10 عمليات شرح أو تلخيص. حاول بكرة.', 429);
-    await store.set(usageKey, String(used + 1));
-
     const prompt = makePrompt(mode, lecture.title, lecture.description);
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
       method: 'POST',
@@ -140,6 +138,7 @@ export default async (request) => {
     const answer = (result.candidates || []).flatMap(c => c.content?.parts || [])
       .map(p => p.text || '').join('\n').trim();
     if (!answer) return fail('ما قدرنا نستخرج شرحاً من الملف. جرّب مرة تانية أو راجع جودة ملف PDF.', 502);
+    await store.set(usageKey, String(used + 1));
     return json({ answer, remaining: Math.max(0, 9 - used) });
   } catch (error) {
     return fail(error.message || 'حدث خطأ غير متوقع.', error.status || 500);
