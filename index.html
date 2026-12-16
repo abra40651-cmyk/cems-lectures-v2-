@@ -236,4 +236,34 @@ window.ownerManageSubject=async id=>{const s=await db.collection('cems_v2_subjec
 window.assignLeader=async(uid='')=>{const [deps]=await Promise.all([getDepartments()]),old=uid?(await db.collection('cems_v2_users').doc(uid).get()).data():{};modal(`<h3>${uid?'تعديل تعيين ليدر':'تعيين ليدر'}</h3><form id="leaderForm"><div class="field"><label>UID حساب الليدر</label><input id="leaderUid" required value="${uid}" ${uid?'readonly':''} placeholder="معرّف المستخدم من Firebase Authentication"></div><div class="field"><label>التخصص</label><select id="leaderDept" required>${deps.map(d=>`<option value="${d.id}" ${d.id===old.departmentId?'selected':''}>${esc(d.name)}</option>`).join('')}</select></div><div class="field"><label>السنة</label><select id="leaderYear"><option value="1" ${old.year==='1'?'selected':''}>الأولى</option><option value="2" ${old.year==='2'?'selected':''}>الثانية</option></select></div><button class="btn" style="width:100%">حفظ صلاحية الليدر</button></form><div class="notice">لأمان الحسابات، أنشئ حساب الشخص أولاً، ثم انسخ UID من Firebase Authentication.</div>`);$('#leaderForm').onsubmit=async e=>{e.preventDefault();try{const id=$('#leaderUid').value.trim(),r=db.collection('cems_v2_users').doc(id),s=await r.get();if(!s.exists)throw new Error('الحساب غير موجود. يجب أن يسجل الشخص حساباً أولاً.');await r.update({role:'leader',departmentId:$('#leaderDept').value,year:$('#leaderYear').value,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});closeModal();toast('تم تعيين الليدر');renderOwner()}catch(x){toast(authError(x))}}};
 window.removeLeader=async uid=>{if(!confirm('إلغاء صلاحية الليدر؟'))return;try{await db.collection('cems_v2_users').doc(uid).update({role:'student',departmentId:firebase.firestore.FieldValue.delete(),year:firebase.firestore.FieldValue.delete()});toast('تم إلغاء الصلاحية');renderOwner()}catch(e){toast(authError(e))}};
 window.saveDailyLimit=async()=>{try{const n=Number($('#dailyLimit').value);if(!Number.isInteger(n)||n<0||n>500)throw new Error('أدخل رقماً من 0 إلى 500');await db.collection('cems_v2_settings').doc('aiDailyLimit').set({value:n});toast('تم حفظ الحد اليومي')}catch(e){toast(e.message)}};
+
+/* cems-first-login-tour-v1 */
+(function(){
+  function welcomeKey(){return 'cems_intro_seen_v1_'+(me?.uid||'guest')}
+  function alreadyWelcomed(){try{return localStorage.getItem(welcomeKey())==='1'}catch(e){return false}}
+  window.finishWelcome=function(){try{localStorage.setItem(welcomeKey(),'1')}catch(e){}closeModal()}
+  window.showCemsWelcome=function(){
+    if(!me||alreadyWelcomed())return;
+    if(!isOwner()&&!isLeader()&&(!profile?.departmentId||!profile?.year))return;
+    const steps=isOwner()
+      ?[['مرحباً بيك في CEMS 👋','دي لوحة إدارة التطبيق. من هنا بتدير التخصصات والليدرات وبتتابع المحاضرات.'],['إدارة المحتوى','أضف التخصصات، عيّن الليدرات، وخلي كل ليدر مسؤول عن تخصصه وسنته.'],['جاهزين؟','أي تغيير بتعمله في الإدارة بينعكس على مساحة الطلاب حسب صلاحياتهم.']]
+      :isLeader()
+      ?[['أهلاً بيك يا ليدر 👋','إنت مسؤول عن محتوى تخصصك وسنتك الدراسية فقط.'],['إضافة المحاضرات','أضف الفصول والمواد، وبعدها ارفع ملفات المحاضرات ورتّبها للطلاب.'],['إدارة تخصصك','راجع المحتوى باستمرار، وخلي بيانات المحاضرات واضحة عشان الطلاب يلقوها بسهولة.']]
+      :[['أهلاً بيك في CEMS 🎓','مساحتك الدراسية جاهزة، وكل المحتوى المعروض مرتبط بتخصصك وسنتك.'],['الوصول للمحاضرات','افتح الفصل الدراسي، اختار المادة، وبعدها استعرض المحاضرات المتاحة.'],['تنزيل الملفات','اضغط زر تنزيل لحفظ ملف المحاضرة على جهازك والرجوع ليه وقت المذاكرة.']];
+    let n=0;
+    const draw=()=>{
+      const s=steps[n];
+      modal('<div style="text-align:center;padding:8px 2px"><div class="tile-icon" style="margin:0 auto 14px;font-size:28px">✦</div><div class="chips" style="justify-content:center"><span class="chip">تعريف سريع · '+(n+1)+' / '+steps.length+'</span></div><h2 style="margin:16px 0 8px">'+s[0]+'</h2><p style="line-height:2;color:var(--muted)">'+s[1]+'</p><div style="display:flex;gap:9px;margin-top:22px"><button class="btn ghost" style="flex:1" onclick="finishWelcome()">تخطي</button><button class="btn" style="flex:2" onclick="nextCemsWelcome()">'+(n===steps.length-1?'ابدأ الاستخدام':'التالي')+'</button></div></div>');
+    };
+    window.nextCemsWelcome=function(){if(n<steps.length-1){n++;draw()}else finishWelcome()};
+    draw();
+  };
+  const baseStudent=renderStudent;
+  renderStudent=async function(){await baseStudent();if(profile?.departmentId&&profile?.year)showCemsWelcome()};
+  const baseLeader=renderLeader;
+  renderLeader=async function(){await baseLeader();showCemsWelcome()};
+  const baseOwner=renderOwner;
+  renderOwner=async function(){await baseOwner();showCemsWelcome()};
+})();
+
 </script></body></html>
