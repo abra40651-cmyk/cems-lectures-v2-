@@ -110,6 +110,30 @@ body{
 }
 </style>
 
+
+<style id="cems-flow-performance">
+#main{transform-origin:top center}
+#main.page-enter{animation:cemsPageEnter .28s cubic-bezier(.2,.75,.25,1) both}
+@keyframes cemsPageEnter{from{opacity:0;transform:translateY(8px) scale(.995)}to{opacity:1;transform:translateY(0) scale(1)}}
+#main .grid>.card,#main .grid>.tile,
+#main .list>.list-item{
+ animation: cemsItemIn .28s ease-out both;
+}
+#main .grid>*:nth-child(1),#main .list>*:nth-child(1){animation-delay:0ms}
+#main .grid>*:nth-child(2),#main .list>*:nth-child(2){animation-delay:35ms}
+#main .grid>*:nth-child(3),#main .list>*:nth-child(3){animation-delay:70ms}
+#main .grid>*:nth-child(4),#main .list>*:nth-child(4){animation-delay:105ms}
+#main .grid>*:nth-child(n+5),#main .list>*:nth-child(n+5){animation-delay:125ms}
+@keyframes cemsItemIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.loading{min-height:150px;align-content:center}
+.loading .spinner{filter:drop-shadow(0 0 8px #70a0ff66)}
+.spinner{will-change:transform}
+.btn:active:not(:disabled),.iconbtn:active,.tile:active{transform:translateY(2px) scale(.975);transition-duration:.08s}
+@media(prefers-reduced-motion:reduce){
+ #main.page-enter,#main .grid>.card,#main .grid>.tile,#main .list>.list-item{animation:none}
+}
+</style>
+
 </head>
 <body>
 <div id="authView" class="auth-wrap"><div class="panel"><div class="brand"><div class="logo">C</div><div><b>CEMS Lectures</b><small>منصتك الدراسية</small></div></div><div class="tabs"><button class="tab active" id="loginTab">تسجيل الدخول</button><button class="tab" id="signupTab">حساب جديد</button></div><form id="authForm"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="email" required placeholder="name@example.com"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" minlength="6" autocomplete="current-password" required placeholder="6 أحرف على الأقل"></div><button class="btn" id="authSubmit" style="width:100%">تسجيل الدخول</button></form><button class="btn ghost" id="resetPass" style="width:100%;margin-top:9px">نسيت كلمة المرور؟</button><p class="muted" style="font-size:11px;text-align:center;margin:16px 0 0">التسجيل متاح للطلاب. حسابات الليدرات يحددها مالك التطبيق.</p></div></div>
@@ -128,7 +152,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function toast(msg){$('#toast').textContent=msg;$('#toast').classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').classList.add('hidden'),3000)}
 function busy(btn,on,label){if(!btn)return;btn.disabled=on;if(on){btn.dataset.old=btn.innerHTML;btn.innerHTML='<span class="spinner"></span> '+(label||'جاري التنفيذ')}else if(btn.dataset.old){btn.innerHTML=btn.dataset.old;delete btn.dataset.old}}
 function modal(html){$('#modalBox').innerHTML=html;$('#modal').classList.remove('hidden')}function closeModal(){$('#modal').classList.add('hidden');$('#modalBox').innerHTML=''}$('#modal').addEventListener('click',e=>{if(e.target===$('#modal'))closeModal()});
-function page(html){$('#main').innerHTML=html;window.scrollTo({top:0,behavior:'smooth'})}function isOwner(){return me?.email?.toLowerCase()===OWNER_EMAIL}function isLeader(){return profile?.role==='leader'}function canManage(){return isOwner()||isLeader()}
+function page(html){const main=$('#main');main.classList.remove('page-enter');main.innerHTML=html;void main.offsetWidth;main.classList.add('page-enter');window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}function isOwner(){return me?.email?.toLowerCase()===OWNER_EMAIL}function isLeader(){return profile?.role==='leader'}function canManage(){return isOwner()||isLeader()}
 async function ensureProfile(user){const ref=db.collection('cems_v2_users').doc(user.uid),snap=await ref.get();if(snap.exists){profile=snap.data();if(isOwner()&&profile.role!=='owner'){await ref.set({role:'owner',email:user.email,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});profile={...profile,role:'owner'}}}else{profile={email:user.email,role:isOwner()?'owner':'student',createdAt:firebase.firestore.FieldValue.serverTimestamp()};await ref.set(profile)}if(isOwner()&&profile.role!=='owner')throw new Error('تعذر تفعيل صلاحية المالك. راجع قواعد Firestore.');}
 $('#loginTab').onclick=()=>setAuthMode('login');$('#signupTab').onclick=()=>setAuthMode('signup');function setAuthMode(m){authMode=m;$('#loginTab').classList.toggle('active',m==='login');$('#signupTab').classList.toggle('active',m==='signup');$('#authSubmit').textContent=m==='login'?'تسجيل الدخول':'إنشاء الحساب';$('#password').autocomplete=m==='login'?'current-password':'new-password'}
 $('#authForm').onsubmit=async e=>{e.preventDefault();const btn=$('#authSubmit');busy(btn,true);try{if(authMode==='login')await auth.signInWithEmailAndPassword($('#email').value.trim(),$('#password').value);else await auth.createUserWithEmailAndPassword($('#email').value.trim(),$('#password').value); }catch(err){toast(authError(err))}finally{busy(btn,false)}};
