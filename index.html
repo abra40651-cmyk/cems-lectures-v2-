@@ -29,6 +29,87 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 
+
+<style id="cems-3d-visual-refresh">
+:root{
+ --bg:#070d1c;--card:#111d38;--line:#2b416b;--blue:#568cff;--cyan:#42d9ed;
+ --shadow:0 18px 42px #02081770;
+}
+body{
+ background:
+ radial-gradient(ellipse at 82% 0%,#314c91 0,transparent 32%),
+ radial-gradient(ellipse at 4% 42%,#182e59 0,transparent 30%),
+ linear-gradient(160deg,#070d1c 0%,#0b1730 52%,#090f20 100%);
+ background-attachment:fixed;
+}
+.app{perspective:1100px}
+.logo{
+ background:linear-gradient(145deg,#72a7ff 0%,#536eff 42%,#8a55ef 76%,#43d9e9 100%);
+ border:1px solid #ffffff35;
+ box-shadow:0 8px 0 #263d81,0 13px 25px #477bff55,inset 0 2px 5px #ffffff55;
+ transform:translateY(-2px);
+}
+.hero{
+ background:linear-gradient(125deg,#172b50 0%,#244984 48%,#51418e 100%);
+ border:1px solid #7898d7a6;
+ box-shadow:0 10px 0 #111f42,0 19px 38px #02081780,inset 0 1px 0 #ffffff42;
+ transform:translateY(-2px);
+}
+.hero h1{ text-shadow:0 3px 12px #06122c66 }
+.card,.panel,.list-item{
+ background:linear-gradient(145deg,#192b4c 0%,#111e39 58%,#0e1930 100%);
+ border-color:#304873;
+ box-shadow:0 7px 0 #091329,0 13px 25px #02081758,inset 0 1px 0 #ffffff13;
+}
+.tile-icon{
+ background:linear-gradient(145deg,#315da5,#29265e 72%,#17445d);
+ border:1px solid #648bd0a3;
+ box-shadow:0 5px 0 #111d42,0 9px 16px #02081766,inset 0 1px 0 #ffffff38;
+}
+.btn{
+ background:linear-gradient(135deg,#6698ff 0%,#4d70ed 48%,#7658e9 100%);
+ border:1px solid #a7c2ff70;
+ box-shadow:0 5px 0 #263c85,0 10px 20px #4169ff35,inset 0 1px 0 #ffffff55;
+}
+.btn.secondary,.btn.ghost,.btn.danger{
+ box-shadow:inset 0 1px 0 #ffffff18;
+}
+.iconbtn,.tab,.field input,.field select,.field textarea{
+ box-shadow:inset 0 1px 0 #ffffff12,0 5px 12px #02081730;
+}
+.modal-box{
+ background:linear-gradient(145deg,#1a2c4c,#101b34 75%);
+ box-shadow:0 12px 0 #080f20,0 24px 60px #000a,inset 0 1px 0 #ffffff20;
+}
+@media (hover:hover) and (pointer:fine){
+ .card,.list-item,.iconbtn,.btn,.tile-icon{will-change:transform}
+ .card:hover,.list-item:hover{
+  transform:translateY(-4px) rotateX(1deg);
+  box-shadow:0 10px 0 #091329,0 20px 32px #02081770,inset 0 1px 0 #ffffff18;
+ }
+ .tile:hover .tile-icon{transform:translateY(-2px) rotate(-4deg)}
+ .btn:hover:not(:disabled),.iconbtn:hover{transform:translateY(-2px)}
+}
+.btn:active:not(:disabled),.iconbtn:active{transform:translateY(2px) scale(.985);box-shadow:0 2px 0 #263c85}
+.card,.list-item,.tile-icon,.btn,.iconbtn,.modal-box{
+ transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease,border-color .2s ease,filter .2s ease;
+}
+.hero{animation:cemsHeroIn .45s cubic-bezier(.2,.8,.2,1) both}
+.section-head{animation:cemsFadeUp .35s ease both}
+@keyframes cemsHeroIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(-2px) scale(1)}}
+@keyframes cemsFadeUp{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){
+ body{background-attachment:scroll}
+ .hero{box-shadow:0 6px 0 #111f42,0 13px 25px #02081770}
+ .card,.list-item{box-shadow:0 4px 0 #091329,0 9px 17px #02081750,inset 0 1px 0 #ffffff12}
+ .btn{box-shadow:0 3px 0 #263c85,0 7px 14px #4169ff30,inset 0 1px 0 #ffffff45}
+}
+@media(prefers-reduced-motion:reduce){
+ .hero,.section-head{animation:none}
+ .card,.list-item,.tile-icon,.btn,.iconbtn,.modal-box{transition:none}
+}
+</style>
+
 </head>
 <body>
 <div id="authView" class="auth-wrap"><div class="panel"><div class="brand"><div class="logo">C</div><div><b>CEMS Lectures</b><small>منصتك الدراسية</small></div></div><div class="tabs"><button class="tab active" id="loginTab">تسجيل الدخول</button><button class="tab" id="signupTab">حساب جديد</button></div><form id="authForm"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="email" required placeholder="name@example.com"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" minlength="6" autocomplete="current-password" required placeholder="6 أحرف على الأقل"></div><button class="btn" id="authSubmit" style="width:100%">تسجيل الدخول</button></form><button class="btn ghost" id="resetPass" style="width:100%;margin-top:9px">نسيت كلمة المرور؟</button><p class="muted" style="font-size:11px;text-align:center;margin:16px 0 0">التسجيل متاح للطلاب. حسابات الليدرات يحددها مالك التطبيق.</p></div></div>
