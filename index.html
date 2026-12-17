@@ -345,7 +345,7 @@ renderDoctor=async function(skipHistory=false){
     const assignments=snap.docs.map(function(d){return Object.assign({id:d.id},d.data())}).filter(function(a){return a.active===true});
     const [sessions,departments,subjects]=await Promise.all([db.collection('cems_v2_attendanceSessions').where('doctorUid','==',me.uid).get(),getDepartments(),db.collection('cems_v2_subjects').get()]);
     const allSessions=sessions.docs.map(function(d){return Object.assign({id:d.id},d.data())}).sort(function(a,b){return (b.startedAt?.toMillis?.()||b.createdAt?.toMillis?.()||0)-(a.startedAt?.toMillis?.()||a.createdAt?.toMillis?.()||0)});
-    const sessionTime=function(s){const t=s.startedAt?.toDate?.()||s.createdAt?.toDate?.();return t?t.toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'الوقت غير متوفر'};
+    const sessionTime=function(s){const t=s.startedAt?.toDate?.()||s.createdAt?.toDate?.();return t?t.toLocaleString('ar-EG'):'الوقت غير متوفر'};
     page(hero('مساحة الدكتور','المواد المسندة ليك وجلسات تسجيل الحضور.', '<span class="chip">'+esc(profile.name||me.email)+'</span><span class="chip">'+assignments.length+' مادة مسندة</span>')+
       '<div class="section-head"><h2>المواد المسندة ليك</h2></div><div class="list">'+(assignments.map(function(a){const dep=departments.find(function(d){return d.id===a.departmentId});const sub=subjects.docs.find(function(d){return d.id===a.subjectId});return '<div class="list-item"><div class="tile-icon">▣</div><div class="grow"><b>'+esc(sub?.data().name||'مادة')+'</b><p>'+esc(dep?.name||'تخصص')+' · '+yearName(String(a.year))+'</p></div><button class="btn small" onclick="startDoctorAttendance(\''+a.id+'\')">فتح QR</button></div>'}).join('')||'<div class="empty">ما عندك مواد مسندة حالياً. راجع الإدارة.</div>')+'</div>'+
       '<div class="section-head"><h2>سجل جلسات الحضور</h2><span class="file-tag">'+allSessions.length+' جلسة</span></div><div class="list">'+(allSessions.map(function(s){const sub=subjects.docs.find(function(d){return d.id===s.subjectId});const active=s.status==='active'&&s.endsAt&&s.endsAt.toMillis()>Date.now();const status=active?'نشطة':s.status==='ended'?'منتهية':'انتهت';return '<div class="list-item"><div class="grow"><b>'+esc(sub?.data().name||s.subjectId||'جلسة حضور')+'</b><p>'+sessionTime(s)+' · '+yearName(String(s.year))+' · '+status+'</p></div>'+(active?'<button class="btn small" onclick="showDoctorSession(\''+s.id+'\')">فتح QR</button>':'')+'<button class="btn ghost small" onclick="attendanceReport(\''+s.id+'\')">التقرير</button></div>'}).join('')||'<div class="empty">ما في جلسات حضور محفوظة لحدي هسي.</div>')+'</div>',false,skipHistory);
@@ -412,7 +412,7 @@ window.openStudentQrScanner=async function(){
     let handling=false;
     await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:230,height:230}},async function(decoded){
       if(handling)return;handling=true;
-      try{await scanner.stop();const data=JSON.parse(decoded);if(!data.sessionId||!data.token)throw new Error('رمز QR غير صحيح');await attendanceApi('scan',data);toast('تم تسجيل حضورك بنجاح');renderStudent()}catch(e){toast(e.message||'تعذر تسجيل الحضور')}
+      try{await scanner.stop();const data=JSON.parse(decoded);if(!data.sessionId||!data.token)throw new Error('رمز QR غير صحيح');await attendanceApi('scan',data);toast('تم تسجيل حضورك بنجاح');window.cemsSkipNextPageHistory=true;renderStudent()}catch(e){toast(e.message||'تعذر تسجيل الحضور')}
     },function(){});
   }catch(e){toast('تعذر تشغيل الكاميرا. تأكد من صلاحية الكاميرا في المتصفح أو APK: '+e.message)}
 };
