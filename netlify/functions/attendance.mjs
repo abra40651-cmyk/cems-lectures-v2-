@@ -8,7 +8,7 @@ const OWNER_EMAIL = 'abra40651@gmail.com';
 const SESSION_COLLECTION = 'cems_v2_attendanceSessions';
 const RECORD_COLLECTION = 'cems_v2_attendanceRecords';
 const ASSIGNMENT_COLLECTION = 'cems_v2_doctorAssignments';
-const TOKEN_TTL_MS = 60_000;
+const TOKEN_TTL_MS = 5 * 60_000;
 
 function adminApp() {
   const existing = getApps().find(app => app.name === '[DEFAULT]');
@@ -180,9 +180,26 @@ async function handleEnd(user, body) {
     const snap = await tx.get(ref);
     if (!snap.exists) throw Object.assign(new Error('جلسة الحضور غير موجودة.'), { status: 404 });
     if (snap.data().doctorUid !== user.uid) throw Object.assign(new Error('الجلسة لا تخص حسابك.'), { status: 403 });
-    tx.update(ref, { status: 'ended', endedAt: FieldValue.serverTimestamp(), tokenHash: FieldValue.delete() });
+    tx.update(ref, { status: 'ended', endedAt: FieldValue.serverTimestamp(), tokenHash: FieldValue.delete(), tokenExpiresAt: FieldValue.delete() });
   });
   return json({ ok: true });
+}
+async function handleDelete(user, body) {
+  requireRole(user, ['doctor']);
+  const sessionId = String(body.sessionId || '');
+  if (!sessionId || sessionId.length > 150) return fail('رقم الجلسة غير صالح.');
+  const sessionRef = db().collection(SESSION_COLLECTION).doc(sessionId);
+  const sessionSnap = await sessionRef.get();
+  if (!sessionSnap.exists) throw Object.assign(new Error('الجلسة غير موجودة.'), { status: 404 });
+  if (sessionSnap.data().doctorUid !== user.uid) throw Object.assign(new Error('الجلسة لا تخص حسابك.'), { status: 403 });
+  const recordsSnap = await db().collection(RECORD_COLLECTION).where('sessionId', '==', sessionId).get();
+  for (let i = 0; i < recordsSnap.docs.length; i += 450) {
+    const batch = db().batch();
+    recordsSnap.docs.slice(i, i + 450).forEach(doc => batch.delete(doc.ref));
+    await batch.commit();
+  }
+  await sessionRef.delete();
+  return json({ ok: true, deletedRecords: recordsSnap.size });
 }
 async function handleScan(user, body) {
   requireRole(user, ['student']);
@@ -285,6 +302,7 @@ export default async request => {
       case 'start': return await handleStart(user, body);
       case 'rotate': return await handleRotate(user, body);
       case 'end': return await handleEnd(user, body);
+      case 'delete': return await handleDelete(user, body);
       case 'scan': return await handleScan(user, body);
       case 'report': return await handleReport(user, body);
       default: return fail('العملية غير مدعومة.', 404);
