@@ -153,6 +153,7 @@ service cloud.firestore {
       allow create: if manager() &&
         request.resource.data.keys().hasAll(['doctorUid','departmentId','year','semesterId','subjectId','active','createdAt','createdBy']) &&
         request.resource.data.doctorUid is string &&
+        request.resource.data.createdBy == request.auth.uid &&
         id == request.resource.data.doctorUid + '_' + request.resource.data.subjectId &&
         validScope(request.resource.data) &&
         validDoctorAssignment(request.resource.data) &&
