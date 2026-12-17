@@ -263,7 +263,15 @@ async function handleReport(user, body) {
   const present = [], absent = [];
   for (const doc of students) {
     const u = doc.data();
-    const item = { uid: doc.id, name: String(u.name || 'اسم غير مسجل') };
+    let studentName = String(u.name || '').trim();
+    // Older profiles may have the full name in Firebase Authentication only.
+    if (!studentName) {
+      try {
+        const authUser = await getAuth(adminApp()).getUser(doc.id);
+        studentName = String(authUser.displayName || '').trim();
+      } catch {}
+    }
+    const item = { uid: doc.id, name: studentName || 'الاسم غير متوفر' };
     if (records.has(doc.id)) {
       const record = records.get(doc.id);
       present.push({ ...item, attendedAt: record.attendedAt?.toDate?.()?.toISOString?.() || null });
