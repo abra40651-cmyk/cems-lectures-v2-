@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@netlify/blobs": "^11.1.13"
+    "@netlify/blobs": "^11.1.13",
+    "firebase-admin": "^13.5.0"
   }
 }
