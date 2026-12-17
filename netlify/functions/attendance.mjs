@@ -12,12 +12,49 @@ const TOKEN_TTL_MS = 60_000;
 const MAX_SESSION_MS = 3 * 60 * 60 * 1000;
 
 function adminApp() {
-  if (getApps().length) return getApps()[0];
+  const existing = getApps().find(app => app.name === '[DEFAULT]');
+  if (existing) return existing;
+
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  if (!raw) throw new Error('إعداد الخادم غير مكتمل: FIREBASE_SERVICE_ACCOUNT_JSON');
-  const serviceAccount = JSON.parse(raw);
-  if (serviceAccount.project_id !== PROJECT) throw new Error('حساب خدمة Firebase لا يطابق المشروع.');
-  return initializeApp({ credential: cert(serviceAccount), projectId: PROJECT });
+  if (!raw) {
+    throw Object.assign(new Error('متغير FIREBASE_SERVICE_ACCOUNT_JSON غير متاح في بيئة الدالة.'), {
+      code: 'cems/admin-env-missing'
+    });
+  }
+
+  let serviceAccount;
+  try {
+    serviceAccount = JSON.parse(raw);
+  } catch {
+    throw Object.assign(new Error('قيمة FIREBASE_SERVICE_ACCOUNT_JSON ليست JSON صالحاً.'), {
+      code: 'cems/admin-json-invalid'
+    });
+  }
+
+  if (serviceAccount.project_id !== PROJECT) {
+    throw Object.assign(new Error('حساب خدمة Firebase لا يطابق المشروع cems-lectures.'), {
+      code: 'cems/admin-project-mismatch'
+    });
+  }
+  if (!serviceAccount.client_email || !serviceAccount.private_key) {
+    throw Object.assign(new Error('حساب الخدمة ناقص: client_email أو private_key غير موجود.'), {
+      code: 'cems/admin-credentials-incomplete'
+    });
+  }
+
+  serviceAccount.private_key = String(serviceAccount.private_key).replace(/\\n/g, '\n');
+  try {
+    return initializeApp({ credential: cert(serviceAccount), projectId: PROJECT });
+  } catch (error) {
+    console.error('CEMS attendance Firebase Admin initialization failed:', {
+      name: error?.name || 'Error',
+      code: error?.code || 'no-code',
+      message: String(error?.message || '').slice(0, 300)
+    });
+    throw Object.assign(new Error('فشل تجهيز اتصال Firebase Admin. راجع متغير FIREBASE_SERVICE_ACCOUNT_JSON في إعدادات Netlify.'), {
+      code: 'cems/admin-init-failed'
+    });
+  }
 }
 const db = () => getFirestore(adminApp());
 const auth = () => getAuth(adminApp());
@@ -39,11 +76,32 @@ async function signedIn(request) {
   const header = request.headers.get('authorization') || '';
   const token = header.replace(/^Bearer\s+/i, '');
   if (!token) throw Object.assign(new Error('سجّل الدخول أولاً.'), { status: 401 });
+  let firebaseAuth;
+  try {
+    firebaseAuth = auth();
+  } catch (error) {
+    console.error('CEMS attendance Firebase Admin setup failed before token verification:', {
+      name: error?.name || 'Error',
+      code: error?.code || 'no-code',
+      message: String(error?.message || '').slice(0, 300)
+    });
+    throw Object.assign(new Error('خدمة الحضور غير مهيأة على الخادم. رمز الخطأ: ' + (error?.code || 'cems/admin-init-failed')), {
+      status: 503
+    });
+  }
+
   let claims;
-  try { claims = await auth().verifyIdToken(token); }
-  catch (error) {
-    console.error('CEMS attendance token verification failed:', error?.code || 'unknown');
-    throw Object.assign(new Error('تعذر التحقق من جلسة الدخول (' + (error?.code || 'unknown') + ').'), { status: 401 });
+  try {
+    claims = await firebaseAuth.verifyIdToken(token);
+  } catch (error) {
+    console.error('CEMS attendance ID token verification failed:', {
+      name: error?.name || 'Error',
+      code: error?.code || 'no-code',
+      message: String(error?.message || '').slice(0, 300)
+    });
+    throw Object.assign(new Error('تعذر التحقق من جلسة الدخول (' + (error?.code || error?.name || 'unknown') + ').'), {
+      status: 401
+    });
   }
   const snap = await db().collection('cems_v2_users').doc(claims.uid).get();
   if (!snap.exists) throw Object.assign(new Error('ملف الحساب غير موجود.'), { status: 403 });
