@@ -320,7 +320,7 @@ renderOwner=async function(){
       '<div class="section-head"><h2>إدارة الحسابات والصلاحيات</h2><button class="btn small" onclick="openUserRoleAssignment()">＋ تعيين دور</button></div>'+
       '<div class="grid"><button class="card tile" onclick="ownerUsers(\'admin\')"><h3>الإدارة</h3><div class="stat">'+admins.length+'</div></button><button class="card tile" onclick="ownerUsers(\'doctor\')"><h3>الدكاترة</h3><div class="stat">'+doctors.length+'</div></button><button class="card tile" onclick="ownerUsers(\'student\')"><h3>الطلاب</h3><div class="stat">'+students.length+'</div></button></div>'+
       '<div class="section-head"><h2>حسابات الليدر القديمة</h2><span class="file-tag">'+legacy.length+' حساب</span></div><div class="notice">الحسابات القديمة محفوظة كما هي، ولم يتم حذفها أو تحويلها تلقائياً.</div>'+
-      '<div class="list">'+legacy.map(function(d){const u=d.data();return '<div class="list-item"><div class="grow"><b>'+esc(u.name||u.email||d.id)+'</b><p>'+esc(u.email||'')+' · حساب قديم محفوظ</p></div><span class="file-tag">ليدر قديم</span></div>'}).join('')+'</div>');
+      '<div class="list">'+legacy.map(function(d){const u=d.data();return '<div class="list-item"><div class="grow"><b>'+esc(u.name||u.email||d.id)+'</b><p>'+esc(u.email||'')+' · حساب قديم محفوظ</p></div><span class="file-tag">ليدر قديم</span></div>'}).join('')+'</div><div class="section-head"><h2>تعيينات الدكاترة</h2><button class="btn small" onclick="openRoleAssignment()">إسناد مادة</button></div><button class="btn secondary" onclick="showAssignments()">عرض التعيينات</button><button class="btn secondary" onclick="showAttendanceSessions()">تقارير الحضور والغياب</button>');
   }catch(e){toast(authError(e))}
 };
 renderAdmin=async function(){
@@ -391,7 +391,7 @@ window.showAttendanceSessions=async function(){
   try{
     const snap=await db.collection('cems_v2_attendanceSessions').get(),subjects=await db.collection('cems_v2_subjects').get();
     const rows=snap.docs.map(function(d){const s=d.data(),sub=subjects.docs.find(function(x){return x.id===s.subjectId});return {id:d.id,data:s,name:sub?.data().name||s.subjectId}}).sort(function(a,b){return (b.data.createdAt?.toMillis?.()||0)-(a.data.createdAt?.toMillis?.()||0)});
-    page('<div class="crumb"><button onclick="renderHome()">الرئيسية</button> / تقارير الحضور</div><div class="section-head"><h2>جلسات الحضور</h2><span class="file-tag">'+rows.length+' جلسة</span></div><div class="list">'+(rows.map(function(x){return '<div class="list-item"><div class="grow"><b>'+esc(x.name)+'</b><p>'+yearName(String(x.data.year))+' · '+(x.data.status==='active'?'نشطة':x.data.status==='ended'?'منتهية':'انتهت')+'</p></div><button class="btn small" onclick="attendanceReport(\\''+x.id+'\\')">التقرير</button></div>'}).join('')||'<div class="empty">لا توجد جلسات حضور حتى الآن.</div>')+'</div>');
+    page('<div class="crumb"><button onclick="renderHome()">الرئيسية</button> / تقارير الحضور</div><div class="section-head"><h2>جلسات الحضور</h2><span class="file-tag">'+rows.length+' جلسة</span></div><div class="list">'+(rows.map(function(x){return '<div class="list-item"><div class="grow"><b>'+esc(x.name)+'</b><p>'+yearName(String(x.data.year))+' · '+(x.data.status==='active'?'نشطة':x.data.status==='ended'?'منتهية':'انتهت')+'</p></div><button class="btn small" onclick="attendanceReport(\''+x.id+'\\')">التقرير</button></div>'}).join('')||'<div class="empty">لا توجد جلسات حضور حتى الآن.</div>')+'</div>');
   }catch(e){toast(authError(e))}
 };
 window.openStudentQrScanner=async function(){
