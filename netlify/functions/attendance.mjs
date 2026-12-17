@@ -9,7 +9,6 @@ const SESSION_COLLECTION = 'cems_v2_attendanceSessions';
 const RECORD_COLLECTION = 'cems_v2_attendanceRecords';
 const ASSIGNMENT_COLLECTION = 'cems_v2_doctorAssignments';
 const TOKEN_TTL_MS = 60_000;
-const MAX_SESSION_MS = 3 * 60 * 60 * 1000;
 
 function adminApp() {
   const existing = getApps().find(app => app.name === '[DEFAULT]');
@@ -142,23 +141,21 @@ async function handleStart(user, body) {
   const assignment = await getAssignment(body.assignmentId, user.uid);
   const now = Date.now(), token = newToken();
   const ref = db().collection(SESSION_COLLECTION).doc();
-  const endsAt = now + Math.min(Math.max(Number(body.durationMinutes || 90), 5), 180) * 60_000;
   await ref.create({
     doctorUid: user.uid, assignmentId: assignment.id,
     departmentId: assignment.departmentId, year: String(assignment.year),
     semesterId: assignment.semesterId, subjectId: assignment.subjectId,
     status: 'active', tokenHash: sha(token),
     tokenExpiresAt: Timestamp.fromMillis(now + TOKEN_TTL_MS),
-    startedAt: FieldValue.serverTimestamp(), endsAt: Timestamp.fromMillis(endsAt),
+    startedAt: FieldValue.serverTimestamp(),
     createdAt: FieldValue.serverTimestamp()
   });
-  return json({ sessionId: ref.id, qr: { sessionId: ref.id, token }, tokenExpiresAt: now + TOKEN_TTL_MS, endsAt });
+  return json({ sessionId: ref.id, qr: { sessionId: ref.id, token }, tokenExpiresAt: now + TOKEN_TTL_MS });
 }
 async function handleRotate(user, body) {
   requireRole(user, ['doctor']);
   const ref = db().collection(SESSION_COLLECTION).doc(String(body.sessionId || ''));
   const token = newToken(), now = Date.now();
-  let expired = false;
   await db().runTransaction(async tx => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw Object.assign(new Error('جلسة الحضور غير موجودة.'), { status: 404 });
@@ -171,14 +168,8 @@ async function handleRotate(user, body) {
         assignmentSnap.data().semesterId !== s.semesterId || assignmentSnap.data().subjectId !== s.subjectId) {
       throw Object.assign(new Error('تم إيقاف تعيين المادة. أنهِ الجلسة وراجع الإدارة.'), { status: 403 });
     }
-    if (s.endsAt.toMillis() <= now) {
-      tx.update(ref, { status: 'expired', tokenHash: FieldValue.delete() });
-      expired = true;
-      return;
-    }
-    tx.update(ref, { tokenHash: sha(token), tokenExpiresAt: Timestamp.fromMillis(Math.min(now + TOKEN_TTL_MS, s.endsAt.toMillis())) });
+    tx.update(ref, { tokenHash: sha(token), tokenExpiresAt: Timestamp.fromMillis(now + TOKEN_TTL_MS) });
   });
-  if (expired) throw Object.assign(new Error('انتهت جلسة الحضور.'), { status: 410 });
   const snap = await ref.get();
   return json({ qr: { sessionId: ref.id, token }, tokenExpiresAt: snap.data().tokenExpiresAt.toMillis() });
 }
@@ -218,7 +209,7 @@ async function handleScan(user, body) {
         assignmentSnap.data().semesterId !== s.semesterId || assignmentSnap.data().subjectId !== s.subjectId) {
       throw Object.assign(new Error('تم إيقاف تعيين المادة، ولا يمكن تسجيل الحضور.'), { status: 403 });
     }
-    if (s.status !== 'active' || !s.endsAt || s.endsAt.toMillis() <= now) throw Object.assign(new Error('جلسة الحضور انتهت.'), { status: 410 });
+    if (s.status !== 'active') throw Object.assign(new Error('جلسة الحضور انتهت. الدكتور أنهى الجلسة.'), { status: 410 });
     if (!s.tokenExpiresAt || s.tokenExpiresAt.toMillis() <= now || !sameHash(s.tokenHash, sha(token))) {
       throw Object.assign(new Error('رمز QR انتهت صلاحيته. امسح الرمز الظاهر حالياً.'), { status: 410 });
     }
