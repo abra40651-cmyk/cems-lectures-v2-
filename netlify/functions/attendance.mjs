@@ -105,7 +105,9 @@ async function handleRotate(user, body) {
     if (s.doctorUid !== user.uid || s.status !== 'active') throw Object.assign(new Error('الجلسة غير نشطة أو لا تخص حسابك.'), { status: 403 });
     const assignmentRef = db().collection(ASSIGNMENT_COLLECTION).doc(String(s.assignmentId));
     const assignmentSnap = await tx.get(assignmentRef);
-    if (!assignmentSnap.exists || assignmentSnap.data().active !== true || assignmentSnap.data().doctorUid !== user.uid) {
+    if (!assignmentSnap.exists || assignmentSnap.data().active !== true || assignmentSnap.data().doctorUid !== user.uid ||
+        assignmentSnap.data().departmentId !== s.departmentId || String(assignmentSnap.data().year) !== String(s.year) ||
+        assignmentSnap.data().semesterId !== s.semesterId || assignmentSnap.data().subjectId !== s.subjectId) {
       throw Object.assign(new Error('تم إيقاف تعيين المادة. أنهِ الجلسة وراجع الإدارة.'), { status: 403 });
     }
     if (s.endsAt.toMillis() <= now) {
@@ -147,6 +149,9 @@ async function handleScan(user, body) {
       tx.get(db().collection(ASSIGNMENT_COLLECTION).doc(String(sessionData.assignmentId)))
     ]);
     const s = sessionData, student = us.data() || {};
+    if (student.role !== 'student' || student.status === 'disabled') {
+      throw Object.assign(new Error('الحساب غير مؤهل لتسجيل الحضور.'), { status: 403 });
+    }
     if (!assignmentSnap.exists || assignmentSnap.data().active !== true || assignmentSnap.data().doctorUid !== s.doctorUid ||
         assignmentSnap.data().departmentId !== s.departmentId || String(assignmentSnap.data().year) !== String(s.year) ||
         assignmentSnap.data().semesterId !== s.semesterId || assignmentSnap.data().subjectId !== s.subjectId) {
