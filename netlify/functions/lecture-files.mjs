@@ -34,7 +34,10 @@ async function authenticate(request) {
   if (!token) throw Object.assign(new Error('سجّل الدخول أولاً'), { status: 401 });
   let claims;
   try { claims = await getAuth(adminApp()).verifyIdToken(token); }
-  catch { throw Object.assign(new Error('جلسة الدخول غير صالحة. سجّل الدخول من جديد.'), { status: 401 }); }
+  catch (error) {
+    console.error('CEMS lecture-files token verification failed:', error?.code || 'unknown');
+    throw Object.assign(new Error('تعذر التحقق من جلسة الدخول (' + (error?.code || 'unknown') + ').'), { status: 401 });
+  }
 
   const url = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/cems_v2_users/${encodeURIComponent(claims.uid)}`;
   const response = await fetch(url, { headers: { authorization: `Bearer ${token}` } });
