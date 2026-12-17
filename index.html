@@ -386,7 +386,7 @@ window.endDoctorSession=async function(id){try{await attendanceApi('end',{sessio
 window.attendanceReport=async function(sessionId){
   try{
     const report=await attendanceApi('report',{sessionId});
-    const row=function(x,status){return '<div class="list-item"><div class="grow"><b>'+esc(x.name)+'</b><p>'+esc(x.uid)+'</p></div><span class="file-tag">'+status+'</span></div>'};
+    const row=function(x,status){return '<div class="list-item"><div class="grow"><b>'+esc(x.name)+'</b></div><span class="file-tag">'+status+'</span></div>'};
     const present=report.present.map(function(x){return row(x,'حاضر')}).join('');
     const absent=report.absent.map(function(x){return row(x,'غائب')}).join('');
     page('<div class="crumb"><button onclick="renderHome()">الرئيسية</button> / تقرير الحضور</div><section class="hero"><h2>'+esc(report.subjectName||'تقرير الحضور')+'</h2><p>'+esc(report.departmentName||'')+' · '+yearName(report.year)+'</p><div class="chips"><span class="chip">إجمالي الطلاب: '+report.total+'</span><span class="chip">الحضور: '+report.presentCount+'</span><span class="chip">الغياب: '+report.absentCount+'</span></div></section><div class="section-head"><h2>الحاضرون ('+report.presentCount+')</h2></div><div class="list">'+(present||'<div class="empty">لا يوجد حضور مسجل.</div>')+'</div><div class="section-head"><h2>الغائبون ('+report.absentCount+')</h2></div><div class="list">'+(absent||'<div class="empty">ما في غياب مسجل.</div>')+'</div>');
