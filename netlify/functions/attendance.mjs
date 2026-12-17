@@ -41,7 +41,10 @@ async function signedIn(request) {
   if (!token) throw Object.assign(new Error('سجّل الدخول أولاً.'), { status: 401 });
   let claims;
   try { claims = await auth().verifyIdToken(token); }
-  catch { throw Object.assign(new Error('جلسة الدخول غير صالحة أو انتهت. سجّل الدخول مجدداً.'), { status: 401 }); }
+  catch (error) {
+    console.error('CEMS attendance token verification failed:', error?.code || 'unknown');
+    throw Object.assign(new Error('تعذر التحقق من جلسة الدخول (' + (error?.code || 'unknown') + ').'), { status: 401 });
+  }
   const snap = await db().collection('cems_v2_users').doc(claims.uid).get();
   if (!snap.exists) throw Object.assign(new Error('ملف الحساب غير موجود.'), { status: 403 });
   const user = { ...snap.data(), uid: claims.uid, email: String(claims.email || '').toLowerCase(), emailVerified: claims.email_verified === true };
