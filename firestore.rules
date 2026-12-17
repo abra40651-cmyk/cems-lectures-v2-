@@ -1,0 +1,167 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function userPath(uid) {
+      return /databases/$(database)/documents/cems_v2_users/$(uid);
+    }
+    function hasUser() { return signed() && exists(userPath(request.auth.uid)); }
+    function me() { return get(userPath(request.auth.uid)).data; }
+    function activeUser() {
+      return hasUser() &&
+        (!('status' in me()) || me().status != 'disabled');
+    }
+    function owner() {
+      return signed() && request.auth.token.email == 'abra40651@gmail.com';
+    }
+    function admin() { return activeUser() && me().role == 'admin'; }
+    function doctor() { return activeUser() && me().role == 'doctor'; }
+    function student() { return activeUser() && me().role == 'student'; }
+    function manager() { return owner() || admin(); }
+    function validYear(y) { return y in ['1', '2']; }
+    function validDepartment(d) {
+      return d is string &&
+        exists(/databases/$(database)/documents/cems_v2_departments/$(d));
+    }
+    function validScope(data) {
+      return data.departmentId is string &&
+        validDepartment(data.departmentId) &&
+        validYear(data.year);
+    }
+    function activeStudentInScope(uid, d, y) {
+      return exists(userPath(uid)) &&
+        get(userPath(uid)).data.role == 'student' &&
+        (!('status' in get(userPath(uid)).data) ||
+          get(userPath(uid)).data.status != 'disabled') &&
+        get(userPath(uid)).data.departmentId == d &&
+        get(userPath(uid)).data.year == y;
+    }
+    function assignedDoctorFor(data) {
+      return doctor() &&
+        exists(/databases/$(database)/documents/cems_v2_doctorAssignments/$(request.auth.uid + '_' + data.subjectId)) &&
+        get(/databases/$(database)/documents/cems_v2_doctorAssignments/$(request.auth.uid + '_' + data.subjectId)).data.active == true &&
+        get(/databases/$(database)/documents/cems_v2_doctorAssignments/$(request.auth.uid + '_' + data.subjectId)).data.departmentId == data.departmentId &&
+        get(/databases/$(database)/documents/cems_v2_doctorAssignments/$(request.auth.uid + '_' + data.subjectId)).data.year == data.year;
+    }
+
+    match /cems_v2_users/{uid} {
+      allow read: if owner() || admin() || (signed() && request.auth.uid == uid);
+      allow create: if signed() && request.auth.uid == uid &&
+        request.resource.data.email == request.auth.token.email &&
+        ((owner() && request.resource.data.role == 'owner') ||
+          (!owner() && request.auth.token.email_verified == true &&
+            request.resource.data.role == 'student' &&
+            request.resource.data.keys().hasOnly(['name','phone','email','role','status','createdAt']) &&
+            request.resource.data.keys().hasAll(['name','phone','email','role','status','createdAt']) &&
+            request.resource.data.name is string &&
+            request.resource.data.name.size() >= 8 &&
+            request.resource.data.name.size() <= 100 &&
+            request.resource.data.phone is string &&
+            request.resource.data.phone.matches('[+]?[0-9٠-٩]{8,15}') &&
+            request.resource.data.status == 'active'));
+      allow update: if
+        (owner() &&
+          (resource.data.role != 'owner' || request.resource.data.role == 'owner')) ||
+        (admin() && resource.data.role != 'owner' &&
+          request.resource.data.role == resource.data.role &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status','departmentId','year','updatedAt','name','phone']) &&
+          (!('role' in request.resource.data) || request.resource.data.role in ['student','doctor','admin','leader'])) ||
+        (signed() && request.auth.uid == uid && resource.data.role == 'student' &&
+          (!('status' in resource.data) || resource.data.status != 'disabled') &&
+          request.resource.data.role == 'student' &&
+          request.resource.data.email == resource.data.email &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['departmentId','year','updatedAt']) &&
+          validScope(request.resource.data)) ||
+        (signed() && request.auth.uid == uid && resource.data.role == 'student' &&
+          (!('status' in resource.data) || resource.data.status != 'disabled') &&
+          request.resource.data.role == 'student' &&
+          request.resource.data.email == resource.data.email &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name','phone','updatedAt']) &&
+          (!('name' in request.resource.data) ||
+            (request.resource.data.name is string &&
+              request.resource.data.name.size() >= 8 &&
+              request.resource.data.name.size() <= 100)) &&
+          (!('phone' in request.resource.data) ||
+            (request.resource.data.phone is string &&
+              request.resource.data.phone.matches('[+]?[0-9٠-٩]{8,15}'))));
+      allow delete: if owner() && uid != request.auth.uid && resource.data.role != 'owner';
+    }
+
+    match /cems_v2_departments/{id} {
+      allow read: if activeUser();
+      allow create, update, delete: if manager();
+    }
+    match /cems_v2_years/{id} {
+      allow read: if activeUser();
+      allow write: if manager();
+    }
+    match /cems_v2_semesters/{id} {
+      allow read: if activeUser();
+      allow create: if manager() ||
+        (validScope(request.resource.data) &&
+          student() == false && assignedDoctorFor(request.resource.data));
+      allow update, delete: if manager();
+    }
+    match /cems_v2_subjects/{id} {
+      allow read: if activeUser();
+      allow create, update, delete: if manager();
+    }
+    match /cems_v2_lectures/{id} {
+      allow read: if manager() ||
+        (student() && userPath(request.auth.uid) != null &&
+          me().departmentId == resource.data.departmentId &&
+          me().year == resource.data.year) ||
+        assignedDoctorFor(resource.data);
+      allow create, update, delete: if manager();
+    }
+    match /cems_v2_notifications/{id} {
+      allow read: if owner() ||
+        (activeUser() && resource.data.uid == request.auth.uid);
+      allow create: if manager() &&
+        request.resource.data.uid is string &&
+        exists(userPath(request.resource.data.uid));
+      allow update: if activeUser() &&
+        resource.data.uid == request.auth.uid &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if manager();
+    }
+    match /cems_v2_settings/{id} {
+      allow read: if activeUser();
+      allow write: if manager();
+    }
+    match /cems_v2_departmentStats/{id} {
+      allow read: if manager();
+      allow write: if false;
+    }
+    match /cems_v2_doctorAssignments/{id} {
+      allow read: if manager() || (doctor() && resource.data.doctorUid == request.auth.uid);
+      allow create: if manager() &&
+        request.resource.data.keys().hasAll(['doctorUid','departmentId','year','semesterId','subjectId','active','createdAt','createdBy']) &&
+        request.resource.data.doctorUid is string &&
+        validScope(request.resource.data) &&
+        request.resource.data.active is bool;
+      allow update: if manager() &&
+        request.resource.data.doctorUid == resource.data.doctorUid &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['active','updatedAt']);
+      allow delete: if manager();
+    }
+    match /cems_v2_attendanceSessions/{id} {
+      allow read: if manager() ||
+        (doctor() && resource.data.doctorUid == request.auth.uid);
+      allow write: if false;
+    }
+    match /cems_v2_attendanceRecords/{id} {
+      allow read: if manager() ||
+        (doctor() && resource.data.doctorUid == request.auth.uid) ||
+        (student() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+    match /cems_v2_aiUsage/{id} { allow read, write: if false; }
+    match /cems_v2_aiChunks/{id} { allow read, write: if false; }
+  }
+}
