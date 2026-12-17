@@ -70,7 +70,7 @@ service cloud.firestore {
             request.resource.data.name.size() >= 8 &&
             request.resource.data.name.size() <= 100 &&
             request.resource.data.phone is string &&
-            request.resource.data.phone.matches('[+]?[0-9٠-٩]{8,15}') &&
+            request.resource.data.phone.matches('[+]?[0-9٠-٩][0-9٠-٩ ()-]{6,23}[0-9٠-٩]') &&
             request.resource.data.status == 'active'));
       allow update: if
         (owner() &&
@@ -79,7 +79,7 @@ service cloud.firestore {
           request.resource.data.role == resource.data.role &&
           request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['status','departmentId','year','updatedAt','name','phone']) &&
-          (!('role' in request.resource.data) || request.resource.data.role in ['student','doctor','admin','leader'])) ||
+          (!('role' in request.resource.data) || request.resource.data.role in ['student','doctor','admin'])) ||
         (signed() && request.auth.uid == uid && resource.data.role == 'student' &&
           (!('status' in resource.data) || resource.data.status != 'disabled') &&
           request.resource.data.role == 'student' &&
