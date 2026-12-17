@@ -1,0 +1,235 @@
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
+
+const PROJECT = 'cems-lectures';
+const OWNER_EMAIL = 'abra40651@gmail.com';
+const SESSION_COLLECTION = 'cems_v2_attendanceSessions';
+const RECORD_COLLECTION = 'cems_v2_attendanceRecords';
+const ASSIGNMENT_COLLECTION = 'cems_v2_doctorAssignments';
+const TOKEN_TTL_MS = 60_000;
+const MAX_SESSION_MS = 3 * 60 * 60 * 1000;
+
+function adminApp() {
+  if (getApps().length) return getApps()[0];
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (!raw) throw new Error('إعداد الخادم غير مكتمل: FIREBASE_SERVICE_ACCOUNT_JSON');
+  const serviceAccount = JSON.parse(raw);
+  if (serviceAccount.project_id !== PROJECT) throw new Error('حساب خدمة Firebase لا يطابق المشروع.');
+  return initializeApp({ credential: cert(serviceAccount), projectId: PROJECT });
+}
+const db = () => getFirestore(adminApp());
+const auth = () => getAuth(adminApp());
+const json = (data, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+});
+const fail = (message, status = 400) => json({ error: message }, status);
+const sha = value => createHash('sha256').update(value).digest('hex');
+const newToken = () => randomBytes(32).toString('base64url');
+const sameHash = (a, b) => {
+  const x = Buffer.from(String(a || ''), 'hex');
+  const y = Buffer.from(String(b || ''), 'hex');
+  return x.length === y.length && x.length > 0 && timingSafeEqual(x, y);
+};
+function requireMethod(request) {
+  if (request.method !== 'POST') throw Object.assign(new Error('طريقة الطلب غير مدعومة.'), { status: 405 });
+}
+async function signedIn(request) {
+  const header = request.headers.get('authorization') || '';
+  const token = header.replace(/^Bearer\s+/i, '');
+  if (!token) throw Object.assign(new Error('سجّل الدخول أولاً.'), { status: 401 });
+  let claims;
+  try { claims = await auth().verifyIdToken(token, true); }
+  catch { throw Object.assign(new Error('جلسة الدخول غير صالحة أو انتهت. سجّل الدخول مجدداً.'), { status: 401 }); }
+  const snap = await db().collection('cems_v2_users').doc(claims.uid).get();
+  if (!snap.exists) throw Object.assign(new Error('ملف الحساب غير موجود.'), { status: 403 });
+  const user = { ...snap.data(), uid: claims.uid, email: String(claims.email || '').toLowerCase(), emailVerified: claims.email_verified === true };
+  user.owner = user.email === OWNER_EMAIL;
+  if (!user.owner && !user.emailVerified) throw Object.assign(new Error('يجب تأكيد البريد الإلكتروني أولاً.'), { status: 403 });
+  if (user.status === 'disabled') throw Object.assign(new Error('هذا الحساب معطّل.'), { status: 403 });
+  return user;
+}
+function requireRole(user, roles) {
+  if (!roles.includes(user.role)) throw Object.assign(new Error('ما عندك صلاحية لتنفيذ العملية دي.'), { status: 403 });
+}
+async function getAssignment(assignmentId, doctorUid) {
+  const ref = db().collection(ASSIGNMENT_COLLECTION).doc(String(assignmentId || ''));
+  const snap = await ref.get();
+  if (!snap.exists) throw Object.assign(new Error('تعيين المادة غير موجود.'), { status: 404 });
+  const a = snap.data();
+  if (snap.id !== doctorUid + '_' + String(a.subjectId || '')) throw Object.assign(new Error('معرّف التعيين غير مطابق لبنية النظام.'), { status: 409 });
+  if (a.active !== true || a.doctorUid !== doctorUid) throw Object.assign(new Error('المادة دي ما معينة لحساب الدكتور.'), { status: 403 });
+  if (!a.departmentId || !['1', '2'].includes(String(a.year)) || !a.semesterId || !a.subjectId) {
+    throw Object.assign(new Error('بيانات تعيين المادة غير مكتملة.'), { status: 409 });
+  }
+  const [dep, sem, subject] = await Promise.all([
+    db().collection('cems_v2_departments').doc(a.departmentId).get(),
+    db().collection('cems_v2_semesters').doc(a.semesterId).get(),
+    db().collection('cems_v2_subjects').doc(a.subjectId).get()
+  ]);
+  if (!dep.exists || !sem.exists || !subject.exists) throw Object.assign(new Error('التخصص أو الفصل أو المادة غير موجود.'), { status: 409 });
+  const sm = sem.data(), su = subject.data();
+  if (sm.departmentId !== a.departmentId || String(sm.year) !== String(a.year) ||
+      su.semesterId !== a.semesterId || su.departmentId !== a.departmentId || String(su.year) !== String(a.year)) {
+    throw Object.assign(new Error('بيانات التعيين لا تطابق بيانات المادة المسجلة.'), { status: 409 });
+  }
+  return { ...a, id: snap.id, subjectName: su.name || '', semesterName: sm.name || '' };
+}
+async function handleStart(user, body) {
+  requireRole(user, ['doctor']);
+  const assignment = await getAssignment(body.assignmentId, user.uid);
+  const now = Date.now(), token = newToken();
+  const ref = db().collection(SESSION_COLLECTION).doc();
+  const endsAt = now + Math.min(Math.max(Number(body.durationMinutes || 90), 5), 180) * 60_000;
+  await ref.create({
+    doctorUid: user.uid, assignmentId: assignment.id,
+    departmentId: assignment.departmentId, year: String(assignment.year),
+    semesterId: assignment.semesterId, subjectId: assignment.subjectId,
+    status: 'active', tokenHash: sha(token),
+    tokenExpiresAt: Timestamp.fromMillis(now + TOKEN_TTL_MS),
+    startedAt: FieldValue.serverTimestamp(), endsAt: Timestamp.fromMillis(endsAt),
+    createdAt: FieldValue.serverTimestamp()
+  });
+  return json({ sessionId: ref.id, qr: { sessionId: ref.id, token }, tokenExpiresAt: now + TOKEN_TTL_MS, endsAt });
+}
+async function handleRotate(user, body) {
+  requireRole(user, ['doctor']);
+  const ref = db().collection(SESSION_COLLECTION).doc(String(body.sessionId || ''));
+  const token = newToken(), now = Date.now();
+  let expired = false;
+  await db().runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw Object.assign(new Error('جلسة الحضور غير موجودة.'), { status: 404 });
+    const s = snap.data();
+    if (s.doctorUid !== user.uid || s.status !== 'active') throw Object.assign(new Error('الجلسة غير نشطة أو لا تخص حسابك.'), { status: 403 });
+    const assignmentRef = db().collection(ASSIGNMENT_COLLECTION).doc(String(s.assignmentId));
+    const assignmentSnap = await tx.get(assignmentRef);
+    if (!assignmentSnap.exists || assignmentSnap.data().active !== true || assignmentSnap.data().doctorUid !== user.uid ||
+        assignmentSnap.data().departmentId !== s.departmentId || String(assignmentSnap.data().year) !== String(s.year) ||
+        assignmentSnap.data().semesterId !== s.semesterId || assignmentSnap.data().subjectId !== s.subjectId) {
+      throw Object.assign(new Error('تم إيقاف تعيين المادة. أنهِ الجلسة وراجع الإدارة.'), { status: 403 });
+    }
+    if (s.endsAt.toMillis() <= now) {
+      tx.update(ref, { status: 'expired', tokenHash: FieldValue.delete() });
+      expired = true;
+      return;
+    }
+    tx.update(ref, { tokenHash: sha(token), tokenExpiresAt: Timestamp.fromMillis(Math.min(now + TOKEN_TTL_MS, s.endsAt.toMillis())) });
+  });
+  if (expired) throw Object.assign(new Error('انتهت جلسة الحضور.'), { status: 410 });
+  const snap = await ref.get();
+  return json({ qr: { sessionId: ref.id, token }, tokenExpiresAt: snap.data().tokenExpiresAt.toMillis() });
+}
+async function handleEnd(user, body) {
+  requireRole(user, ['doctor']);
+  const ref = db().collection(SESSION_COLLECTION).doc(String(body.sessionId || ''));
+  await db().runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw Object.assign(new Error('جلسة الحضور غير موجودة.'), { status: 404 });
+    if (snap.data().doctorUid !== user.uid) throw Object.assign(new Error('الجلسة لا تخص حسابك.'), { status: 403 });
+    tx.update(ref, { status: 'ended', endedAt: FieldValue.serverTimestamp(), tokenHash: FieldValue.delete() });
+  });
+  return json({ ok: true });
+}
+async function handleScan(user, body) {
+  requireRole(user, ['student']);
+  const sessionId = String(body.sessionId || ''), token = String(body.token || '');
+  if (!sessionId || sessionId.length > 150 || token.length < 30 || token.length > 100) return fail('رمز الحضور غير صالح.');
+  const sessionRef = db().collection(SESSION_COLLECTION).doc(sessionId);
+  const recordRef = db().collection(RECORD_COLLECTION).doc(sessionId + '_' + user.uid);
+  const now = Date.now();
+  const result = await db().runTransaction(async tx => {
+    const ss = await tx.get(sessionRef);
+    if (!ss.exists) throw Object.assign(new Error('جلسة الحضور غير موجودة.'), { status: 404 });
+    const sessionData = ss.data();
+    const [rs, us, assignmentSnap] = await Promise.all([
+      tx.get(recordRef),
+      tx.get(db().collection('cems_v2_users').doc(user.uid)),
+      tx.get(db().collection(ASSIGNMENT_COLLECTION).doc(String(sessionData.assignmentId)))
+    ]);
+    const s = sessionData, student = us.data() || {};
+    if (student.role !== 'student' || student.status === 'disabled') {
+      throw Object.assign(new Error('الحساب غير مؤهل لتسجيل الحضور.'), { status: 403 });
+    }
+    if (!assignmentSnap.exists || assignmentSnap.data().active !== true || assignmentSnap.data().doctorUid !== s.doctorUid ||
+        assignmentSnap.data().departmentId !== s.departmentId || String(assignmentSnap.data().year) !== String(s.year) ||
+        assignmentSnap.data().semesterId !== s.semesterId || assignmentSnap.data().subjectId !== s.subjectId) {
+      throw Object.assign(new Error('تم إيقاف تعيين المادة، ولا يمكن تسجيل الحضور.'), { status: 403 });
+    }
+    if (s.status !== 'active' || !s.endsAt || s.endsAt.toMillis() <= now) throw Object.assign(new Error('جلسة الحضور انتهت.'), { status: 410 });
+    if (!s.tokenExpiresAt || s.tokenExpiresAt.toMillis() <= now || !sameHash(s.tokenHash, sha(token))) {
+      throw Object.assign(new Error('رمز QR انتهت صلاحيته. امسح الرمز الظاهر حالياً.'), { status: 410 });
+    }
+    if (String(student.departmentId || '') !== String(s.departmentId) || String(student.year || '') !== String(s.year)) {
+      throw Object.assign(new Error('الجلسة دي ما تابعة لتخصصك وسنتك.'), { status: 403 });
+    }
+    if (rs.exists) throw Object.assign(new Error('حضورك مسجل مسبقاً للمحاضرة دي.'), { status: 409 });
+    tx.create(recordRef, {
+      sessionId, uid: user.uid, doctorUid: s.doctorUid,
+      assignmentId: s.assignmentId, departmentId: s.departmentId,
+      year: String(s.year), semesterId: s.semesterId, subjectId: s.subjectId,
+      attendedAt: FieldValue.serverTimestamp(), status: 'present'
+    });
+    return { ok: true };
+  });
+  return json(result);
+}
+async function handleReport(user, body) {
+  if (!user.owner && !['admin', 'doctor'].includes(user.role)) {
+    throw Object.assign(new Error('التقرير متاح للإدارة والدكتور فقط.'), { status: 403 });
+  }
+  const sessionId = String(body.sessionId || '');
+  if (!sessionId || sessionId.length > 150) return fail('رقم الجلسة غير صالح.');
+  const sessionSnap = await db().collection(SESSION_COLLECTION).doc(sessionId).get();
+  if (!sessionSnap.exists) throw Object.assign(new Error('جلسة الحضور غير موجودة.'), { status: 404 });
+  const session = sessionSnap.data();
+  if (!user.owner && user.role !== 'admin' && session.doctorUid !== user.uid) {
+    throw Object.assign(new Error('الجلسة لا تخص حسابك.'), { status: 403 });
+  }
+  const [usersSnap, recordsSnap, subjectSnap, departmentSnap] = await Promise.all([
+    db().collection('cems_v2_users').get(),
+    db().collection(RECORD_COLLECTION).where('sessionId', '==', sessionId).get(),
+    db().collection('cems_v2_subjects').doc(session.subjectId).get(),
+    db().collection('cems_v2_departments').doc(session.departmentId).get()
+  ]);
+  const students = usersSnap.docs.filter(d => {
+    const u = d.data();
+    return u.role === 'student' && u.status !== 'disabled' &&
+      u.departmentId === session.departmentId && String(u.year) === String(session.year);
+  });
+  const records = new Map(recordsSnap.docs.map(d => [d.data().uid, d.data()]));
+  const present = [], absent = [];
+  for (const doc of students) {
+    const u = doc.data();
+    const item = { uid: doc.id, name: String(u.name || 'اسم غير مسجل') };
+    if (records.has(doc.id)) {
+      const record = records.get(doc.id);
+      present.push({ ...item, attendedAt: record.attendedAt?.toDate?.()?.toISOString?.() || null });
+    } else absent.push(item);
+  }
+  return json({
+    sessionId, subjectName: subjectSnap.exists ? (subjectSnap.data().name || '') : '',
+    departmentName: departmentSnap.exists ? (departmentSnap.data().name || '') : '',
+    year: String(session.year), present, absent,
+    presentCount: present.length, absentCount: absent.length, total: students.length
+  });
+}
+export default async request => {
+  try {
+    requireMethod(request);
+    const user = await signedIn(request);
+    const body = await request.json();
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return fail('بيانات الطلب غير صحيحة.');
+    switch (body.action) {
+      case 'start': return await handleStart(user, body);
+      case 'rotate': return await handleRotate(user, body);
+      case 'end': return await handleEnd(user, body);
+      case 'scan': return await handleScan(user, body);
+      case 'report': return await handleReport(user, body);
+      default: return fail('العملية غير مدعومة.', 404);
+    }
+  } catch (error) {
+    return fail(error.message || 'حدث خطأ غير متوقع.', error.status || 500);
+  }
+};

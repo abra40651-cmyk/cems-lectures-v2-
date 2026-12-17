@@ -1,5 +1,8 @@
 
 import { getStore } from '@netlify/blobs';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { getFirestore } from 'firebase-admin/firestore';
 
 const PROJECT = 'cems-lectures';
 const OWNER_EMAIL = 'abra40651@gmail.com';
@@ -17,76 +20,63 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
 
 const bad = (message, status = 400) => json({ error: message }, status);
 
-function decodeJwt(token) {
-  try {
-    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    return JSON.parse(Buffer.from(part, 'base64').toString('utf8'));
-  } catch {
-    return null;
-  }
+function adminApp() {
+  if (getApps().length) return getApps()[0];
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (!raw) throw Object.assign(new Error('إعداد الخادم غير مكتمل: FIREBASE_SERVICE_ACCOUNT_JSON'), { status: 503 });
+  const serviceAccount = JSON.parse(raw);
+  if (serviceAccount.project_id !== PROJECT) throw Object.assign(new Error('حساب خدمة Firebase لا يطابق المشروع.'), { status: 503 });
+  return initializeApp({ credential: cert(serviceAccount), projectId: PROJECT });
 }
 
 async function authenticate(request) {
   const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!token) throw Object.assign(new Error('سجّل الدخول أولاً'), { status: 401 });
+  let claims;
+  try { claims = await getAuth(adminApp()).verifyIdToken(token, true); }
+  catch { throw Object.assign(new Error('جلسة الدخول غير صالحة. سجّل الدخول من جديد.'), { status: 401 }); }
 
-  if (!token) {
-    throw Object.assign(new Error('سجّل الدخول أولاً'), { status: 401 });
-  }
-
-  const claims = decodeJwt(token);
-
-  if (!claims?.sub || claims.aud !== PROJECT || claims.exp * 1000 < Date.now()) {
-    throw Object.assign(new Error('جلسة الدخول غير صالحة. سجّل الدخول من جديد.'), { status: 401 });
-  }
-
-  const url = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/cems_v2_users/${encodeURIComponent(claims.sub)}`;
-
-  const response = await fetch(url, {
-    headers: { authorization: `Bearer ${token}` }
-  });
-
-  if (!response.ok) {
-    throw Object.assign(new Error('تعذر التحقق من صلاحيات الحساب في Firestore'), {
-      status: response.status === 403 ? 403 : 401
-    });
-  }
-
+  const url = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/cems_v2_users/${encodeURIComponent(claims.uid)}`;
+  const response = await fetch(url, { headers: { authorization: `Bearer ${token}` } });
+  if (!response.ok) throw Object.assign(new Error('تعذر التحقق من صلاحيات الحساب في Firestore'), { status: response.status === 403 ? 403 : 401 });
   const doc = await response.json();
   const f = doc.fields || {};
-
   const user = {
-    uid: claims.sub,
-    email: f.email?.stringValue || claims.email || '',
+    uid: claims.uid,
+    email: String(claims.email || '').toLowerCase(),
     role: f.role?.stringValue || 'student',
+    status: f.status?.stringValue || 'active',
     departmentId: f.departmentId?.stringValue || '',
-    year: f.year?.stringValue || ''
+    year: f.year?.stringValue || '',
+    emailVerified: claims.email_verified === true
   };
-
-  user.owner = user.email.toLowerCase() === OWNER_EMAIL || user.role === 'owner';
+  user.owner = user.email === OWNER_EMAIL;
+  if (!user.owner && !user.emailVerified) throw Object.assign(new Error('أكد بريدك الإلكتروني أولاً.'), { status: 403 });
+  if (user.status === 'disabled') throw Object.assign(new Error('هذا الحساب معطّل.'), { status: 403 });
   return user;
 }
 
-function checkScope(user, meta, write = false) {
-  if (user.owner) return true;
+async function checkScope(user, meta, write = false) {
+  const manager = user.owner || user.role === 'admin';
+  if (manager) return true;
+  if (write) throw Object.assign(new Error('رفع وتعديل المحاضرات متاح للإدارة والمالك فقط.'), { status: 403 });
 
-  if (
-    !user.departmentId ||
-    !user.year ||
-    user.departmentId !== meta.departmentId ||
-    String(user.year) !== String(meta.year)
-  ) {
-    throw Object.assign(new Error('ما عندك صلاحية للوصول لملفات التخصص أو السنة دي'), {
-      status: 403
-    });
+  if (user.role === 'student' &&
+      user.departmentId === meta.departmentId &&
+      String(user.year) === String(meta.year)) return true;
+
+  if (user.role === 'doctor' && meta.subjectId) {
+    const id = user.uid + '_' + meta.subjectId;
+    const assignment = await getFirestore(adminApp()).collection('cems_v2_doctorAssignments').doc(id).get();
+    if (assignment.exists) {
+      const a = assignment.data();
+      if (a.active === true && a.doctorUid === user.uid &&
+          a.departmentId === meta.departmentId &&
+          String(a.year) === String(meta.year) &&
+          a.subjectId === meta.subjectId) return true;
+    }
   }
-
-  if (write && user.role !== 'leader') {
-    throw Object.assign(new Error('رفع وتعديل المحاضرات متاح لليدر والمالك فقط'), {
-      status: 403
-    });
-  }
-
-  return true;
+  throw Object.assign(new Error('ما عندك صلاحية للوصول لملفات المادة دي.'), { status: 403 });
 }
 
 function safeName(name) {
@@ -132,7 +122,7 @@ export default async (request) => {
       if (!key.startsWith('lectures/')) return bad('مسار الملف غير صحيح', 400);
       const meta = await store.get(`_meta/${encodeURIComponent(key)}`, { type: 'json' });
       if (!meta) return bad('الملف غير موجود', 404);
-      checkScope(user, meta, false);
+      await checkScope(user, meta, false);
       const ticket = crypto.randomUUID();
       await store.set(`_download_tickets/${ticket}`, JSON.stringify({
         key,
@@ -157,7 +147,7 @@ export default async (request) => {
         createdAt: Date.now()
       };
 
-      checkScope(user, meta, true);
+      await checkScope(user, meta, true);
 
       if (
         !meta.departmentId ||
@@ -189,7 +179,7 @@ export default async (request) => {
         return bad('جلسة الرفع غير موجودة أو انتهت', 404);
       }
 
-      checkScope(user, raw, true);
+      await checkScope(user, raw, true);
 
       if (!Number.isInteger(index) || index < 0 || index >= raw.chunks) {
         return bad('رقم الجزء غير صحيح');
@@ -219,7 +209,7 @@ export default async (request) => {
         return bad('جلسة الرفع غير موجودة أو انتهت', 404);
       }
 
-      checkScope(user, meta, true);
+      await checkScope(user, meta, true);
 
       const parts = [];
       let total = 0;
@@ -303,7 +293,7 @@ export default async (request) => {
 
       if (!meta) return json({ ok: true });
 
-      checkScope(user, meta, true);
+      await checkScope(user, meta, true);
 
       await store.delete(key);
       await store.delete(`_meta/${encodeURIComponent(key)}`);
@@ -317,7 +307,7 @@ export default async (request) => {
       if (!key.startsWith('lectures/')) return bad('مسار الملف غير صحيح', 400);
       const meta = await store.get(`_meta/${encodeURIComponent(key)}`, { type: 'json' });
       if (!meta) return bad('الملف غير موجود', 404);
-      checkScope(user, meta, false);
+      await checkScope(user, meta, false);
       const ticket = crypto.randomUUID();
       await store.set(`_download_tickets/${ticket}`, JSON.stringify({ key, expiresAt: Date.now() + 60000 }));
       return json({ ticket });
@@ -336,7 +326,7 @@ export default async (request) => {
 
       if (!meta) return bad('الملف غير موجود', 404);
 
-      checkScope(user, meta, false);
+      await checkScope(user, meta, false);
 
       const blob = await store.get(key, { type: 'blob' });
 

@@ -1,0 +1,35 @@
+name: Validate preparation branch
+
+on:
+  push:
+    branches:
+      - qr-attendance-preparation
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check server functions
+        run: |
+          node --check netlify/functions/attendance.mjs
+          node --check netlify/functions/lecture-files.mjs
+      - name: Check inline browser JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script>", html)
+          Path("/tmp/cems-inline.js").write_text("\n".join(scripts), encoding="utf-8")
+          print(f"Extracted {len(scripts)} script blocks")
+          PY
+          node --check /tmp/cems-inline.js
+      - name: Validate package manifest
+        run: node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
