@@ -1,8 +1,5 @@
 
 import { getStore } from '@netlify/blobs';
-import { cert, getApps, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { getFirestore } from 'firebase-admin/firestore';
 
 const PROJECT = 'cems-lectures';
 const OWNER_EMAIL = 'abra40651@gmail.com';
@@ -20,38 +17,52 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
 
 const bad = (message, status = 400) => json({ error: message }, status);
 
-function adminApp() {
-  if (getApps().length) return getApps()[0];
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  if (!raw) throw Object.assign(new Error('إعداد الخادم غير مكتمل: FIREBASE_SERVICE_ACCOUNT_JSON'), { status: 503 });
-  const serviceAccount = JSON.parse(raw);
-  if (serviceAccount.project_id !== PROJECT) throw Object.assign(new Error('حساب خدمة Firebase لا يطابق المشروع.'), { status: 503 });
-  return initializeApp({ credential: cert(serviceAccount), projectId: PROJECT });
+const FIREBASE_API_KEY = 'AIzaSyDYeexUsqnklSPcyiTxbESj06Xx-x3BeZg';
+
+async function verifyFirebaseToken(token) {
+  const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_API_KEY}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ idToken: token })
+  });
+  if (!response.ok) {
+    throw Object.assign(new Error('رمز الدخول غير صالح أو منتهي.'), { status: 401 });
+  }
+  const data = await response.json();
+  const account = data.users?.[0];
+  if (!account?.localId) {
+    throw Object.assign(new Error('تعذر تحديد حساب المستخدم.'), { status: 401 });
+  }
+  return account;
+}
+
+async function firestoreDocument(path, token) {
+  const response = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/${path}`, {
+    headers: { authorization: `Bearer ${token}` }
+  });
+  if (!response.ok) {
+    throw Object.assign(new Error('تعذر التحقق من بيانات الحساب في Firestore.'), {
+      status: response.status === 403 ? 403 : response.status === 404 ? 404 : 401
+    });
+  }
+  return response.json();
 }
 
 async function authenticate(request) {
   const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!token) throw Object.assign(new Error('سجّل الدخول أولاً'), { status: 401 });
-  let claims;
-  try { claims = await getAuth(adminApp()).verifyIdToken(token); }
-  catch (error) {
-    console.error('CEMS lecture-files token verification failed:', error?.code || 'unknown');
-    throw Object.assign(new Error('تعذر التحقق من جلسة الدخول (' + (error?.code || 'unknown') + ').'), { status: 401 });
-  }
-
-  const url = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/cems_v2_users/${encodeURIComponent(claims.uid)}`;
-  const response = await fetch(url, { headers: { authorization: `Bearer ${token}` } });
-  if (!response.ok) throw Object.assign(new Error('تعذر التحقق من صلاحيات الحساب في Firestore'), { status: response.status === 403 ? 403 : 401 });
-  const doc = await response.json();
+  const account = await verifyFirebaseToken(token);
+  const doc = await firestoreDocument(`cems_v2_users/${encodeURIComponent(account.localId)}`, token);
   const f = doc.fields || {};
   const user = {
-    uid: claims.uid,
-    email: String(claims.email || '').toLowerCase(),
+    uid: account.localId,
+    email: String(account.email || '').toLowerCase(),
     role: f.role?.stringValue || 'student',
     status: f.status?.stringValue || 'active',
     departmentId: f.departmentId?.stringValue || '',
     year: f.year?.stringValue || '',
-    emailVerified: claims.email_verified === true
+    emailVerified: account.emailVerified === true,
+    token
   };
   user.owner = user.email === OWNER_EMAIL;
   if (!user.owner && !user.emailVerified) throw Object.assign(new Error('أكد بريدك الإلكتروني أولاً.'), { status: 403 });
@@ -70,13 +81,16 @@ async function checkScope(user, meta, write = false) {
 
   if (user.role === 'doctor' && meta.subjectId) {
     const id = user.uid + '_' + meta.subjectId;
-    const assignment = await getFirestore(adminApp()).collection('cems_v2_doctorAssignments').doc(id).get();
-    if (assignment.exists) {
-      const a = assignment.data();
-      if (a.active === true && a.doctorUid === user.uid &&
-          a.departmentId === meta.departmentId &&
-          String(a.year) === String(meta.year) &&
-          a.subjectId === meta.subjectId) return true;
+    try {
+      const doc = await firestoreDocument(`cems_v2_doctorAssignments/${encodeURIComponent(id)}`, user.token);
+      const a = doc.fields || {};
+      const value = (field) => field?.booleanValue ?? field?.stringValue ?? '';
+      if (value(a.active) === true && value(a.doctorUid) === user.uid &&
+          value(a.departmentId) === meta.departmentId &&
+          String(value(a.year)) === String(meta.year) &&
+          value(a.subjectId) === meta.subjectId) return true;
+    } catch (error) {
+      if (error.status !== 404) throw error;
     }
   }
   throw Object.assign(new Error('ما عندك صلاحية للوصول لملفات المادة دي.'), { status: 403 });
