@@ -159,8 +159,12 @@ service cloud.firestore {
         request.resource.data.active is bool;
       allow update: if manager() &&
         request.resource.data.doctorUid == resource.data.doctorUid &&
+        request.resource.data.subjectId == resource.data.subjectId &&
+        id == request.resource.data.doctorUid + '_' + request.resource.data.subjectId &&
+        validScope(request.resource.data) &&
+        validDoctorAssignment(request.resource.data) &&
         request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['active','updatedAt']);
+          .hasOnly(['departmentId','year','semesterId','active','updatedAt']);
       allow delete: if manager();
     }
     match /cems_v2_attendanceSessions/{id} {
