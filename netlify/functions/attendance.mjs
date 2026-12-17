@@ -51,7 +51,7 @@ async function signedIn(request) {
   return user;
 }
 function requireRole(user, roles) {
-  if (!user.owner && !roles.includes(user.role)) throw Object.assign(new Error('ما عندك صلاحية لتنفيذ العملية دي.'), { status: 403 });
+  if (!roles.includes(user.role)) throw Object.assign(new Error('ما عندك صلاحية لتنفيذ العملية دي.'), { status: 403 });
 }
 async function getAssignment(assignmentId, doctorUid) {
   const ref = db().collection(ASSIGNMENT_COLLECTION).doc(String(assignmentId || ''));
@@ -147,7 +147,9 @@ async function handleScan(user, body) {
       tx.get(db().collection(ASSIGNMENT_COLLECTION).doc(String(sessionData.assignmentId)))
     ]);
     const s = sessionData, student = us.data() || {};
-    if (!assignmentSnap.exists || assignmentSnap.data().active !== true || assignmentSnap.data().doctorUid !== s.doctorUid) {
+    if (!assignmentSnap.exists || assignmentSnap.data().active !== true || assignmentSnap.data().doctorUid !== s.doctorUid ||
+        assignmentSnap.data().departmentId !== s.departmentId || String(assignmentSnap.data().year) !== String(s.year) ||
+        assignmentSnap.data().semesterId !== s.semesterId || assignmentSnap.data().subjectId !== s.subjectId) {
       throw Object.assign(new Error('تم إيقاف تعيين المادة، ولا يمكن تسجيل الحضور.'), { status: 403 });
     }
     if (s.status !== 'active' || !s.endsAt || s.endsAt.toMillis() <= now) throw Object.assign(new Error('جلسة الحضور انتهت.'), { status: 410 });
