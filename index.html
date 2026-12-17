@@ -286,6 +286,7 @@ window.removeLeader=async uid=>{if(!confirm('إلغاء صلاحية الليد�
 
 
 /* CEMS v2 role dashboards + QR attendance integration */
+var renderAdmin, renderDoctor, renderLegacyLeader;
 function isAdmin(){return profile?.role==='admin'}
 function isDoctor(){return profile?.role==='doctor'}
 isLeader=function(){return false};
