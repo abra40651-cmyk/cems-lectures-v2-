@@ -37,7 +37,7 @@ function requireMethod(request) {
 }
 async function signedIn(request) {
   const header = request.headers.get('authorization') || '';
-  const token = header.replace(/^Bearer\\s+/i, '');
+  const token = header.replace(/^Bearer\s+/i, '');
   if (!token) throw Object.assign(new Error('سجّل الدخول أولاً.'), { status: 401 });
   let claims;
   try { claims = await auth().verifyIdToken(token, true); }
