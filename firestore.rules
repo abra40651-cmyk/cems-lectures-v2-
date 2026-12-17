@@ -36,6 +36,19 @@ service cloud.firestore {
         get(userPath(uid)).data.departmentId == d &&
         get(userPath(uid)).data.year == y;
     }
+    function validDoctorAssignment(data) {
+      return exists(userPath(data.doctorUid)) &&
+        get(userPath(data.doctorUid)).data.role == 'doctor' &&
+        (!('status' in get(userPath(data.doctorUid)).data) ||
+          get(userPath(data.doctorUid)).data.status != 'disabled') &&
+        exists(/databases/$(database)/documents/cems_v2_semesters/$(data.semesterId)) &&
+        exists(/databases/$(database)/documents/cems_v2_subjects/$(data.subjectId)) &&
+        get(/databases/$(database)/documents/cems_v2_semesters/$(data.semesterId)).data.departmentId == data.departmentId &&
+        get(/databases/$(database)/documents/cems_v2_semesters/$(data.semesterId)).data.year == data.year &&
+        get(/databases/$(database)/documents/cems_v2_subjects/$(data.subjectId)).data.semesterId == data.semesterId &&
+        get(/databases/$(database)/documents/cems_v2_subjects/$(data.subjectId)).data.departmentId == data.departmentId &&
+        get(/databases/$(database)/documents/cems_v2_subjects/$(data.subjectId)).data.year == data.year;
+    }
     function assignedDoctorFor(data) {
       return doctor() &&
         exists(/databases/$(database)/documents/cems_v2_doctorAssignments/$(request.auth.uid + '_' + data.subjectId)) &&
@@ -142,6 +155,7 @@ service cloud.firestore {
         request.resource.data.doctorUid is string &&
         id == request.resource.data.doctorUid + '_' + request.resource.data.subjectId &&
         validScope(request.resource.data) &&
+        validDoctorAssignment(request.resource.data) &&
         request.resource.data.active is bool;
       allow update: if manager() &&
         request.resource.data.doctorUid == resource.data.doctorUid &&
