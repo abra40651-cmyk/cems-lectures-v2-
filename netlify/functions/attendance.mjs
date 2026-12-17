@@ -58,6 +58,7 @@ async function getAssignment(assignmentId, doctorUid) {
   const snap = await ref.get();
   if (!snap.exists) throw Object.assign(new Error('تعيين المادة غير موجود.'), { status: 404 });
   const a = snap.data();
+  if (snap.id !== doctorUid + '_' + String(a.subjectId || '')) throw Object.assign(new Error('معرّف التعيين غير مطابق لبنية النظام.'), { status: 409 });
   if (a.active !== true || a.doctorUid !== doctorUid) throw Object.assign(new Error('المادة دي ما معينة لحساب الدكتور.'), { status: 403 });
   if (!a.departmentId || !['1', '2'].includes(String(a.year)) || !a.semesterId || !a.subjectId) {
     throw Object.assign(new Error('بيانات تعيين المادة غير مكتملة.'), { status: 409 });
