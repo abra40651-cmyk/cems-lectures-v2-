@@ -301,12 +301,16 @@ function loadScriptOnce(src,id){
     const sc=document.createElement('script');sc.id=id;sc.src=src;sc.onload=resolve;sc.onerror=function(){reject(new Error('تعذر تحميل أداة QR'))};document.head.appendChild(sc);
   });
 }
+renderLegacyLeader=async function(){
+  page(hero('الحساب محفوظ','هذا حساب ليدر قديم من النسخة السابقة. تم إيقاف صلاحيات الليدر في النظام الجديد، لكن الحساب وبياناته لم تُحذف.','<span class="chip">حساب قديم محفوظ</span>')+'<section class="card" style="margin-top:15px"><h3>مطلوب مراجعة الإدارة</h3><p>إذا كان الحساب مطلوباً في النظام الجديد، يمكن للمالك تعيينه كطالب أو دكتور أو إداري من لوحة المالك. لن يتم تغيير الحساب تلقائياً.</p></section>');
+};
 renderHome=async function(){
   if(!me||!profile)return;
   $('#roleCaption').textContent=isOwner()?'لوحة المالك':isAdmin()?'لوحة الإدارة':isDoctor()?'مساحة الدكتور':'مساحتك الدراسية';
   if(isOwner())return renderOwner();
   if(isAdmin())return renderAdmin();
   if(isDoctor())return renderDoctor();
+  if(profile.role==='leader')return renderLegacyLeader();
   return renderStudent();
 };
 renderOwner=async function(){
