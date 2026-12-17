@@ -44,7 +44,7 @@ async function signedIn(request) {
   catch { throw Object.assign(new Error('جلسة الدخول غير صالحة أو انتهت. سجّل الدخول مجدداً.'), { status: 401 }); }
   const snap = await db().collection('cems_v2_users').doc(claims.uid).get();
   if (!snap.exists) throw Object.assign(new Error('ملف الحساب غير موجود.'), { status: 403 });
-  const user = { uid: claims.uid, email: String(claims.email || '').toLowerCase(), emailVerified: claims.email_verified === true, ...snap.data() };
+  const user = { ...snap.data(), uid: claims.uid, email: String(claims.email || '').toLowerCase(), emailVerified: claims.email_verified === true };
   user.owner = user.email === OWNER_EMAIL;
   if (!user.owner && !user.emailVerified) throw Object.assign(new Error('يجب تأكيد البريد الإلكتروني أولاً.'), { status: 403 });
   if (user.status === 'disabled') throw Object.assign(new Error('هذا الحساب معطّل.'), { status: 403 });
