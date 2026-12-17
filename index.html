@@ -330,7 +330,7 @@ renderAdmin=async function(){
     page(hero('لوحة الإدارة','إدارة المحتوى الأكاديمي ومتابعة الحضور.', '<span class="chip">'+esc(profile.name||me.email)+'</span><span class="chip">الإدارة</span>')+
       '<div class="grid" style="margin-top:15px"><div class="card"><p>الطلاب</p><div class="stat">'+users.size+'</div></div><div class="card"><p>التخصصات</p><div class="stat">'+deps.length+'</div></div><div class="card"><p>الفصول</p><div class="stat">'+sem.size+'</div></div><div class="card"><p>المواد</p><div class="stat">'+sub.size+'</div></div><div class="card"><p>المحاضرات</p><div class="stat">'+lec.size+'</div></div><div class="card"><p>جلسات الحضور</p><div class="stat">'+sessions.size+'</div></div></div>'+
       '<div class="section-head"><h2>إدارة المحتوى</h2></div><div class="list">'+deps.map(function(d){return '<div class="list-item"><div class="tile-icon">⌂</div><div class="grow"><b>'+esc(d.name)+'</b><p>الفصول والمواد والمحاضرات</p></div><button class="btn small" onclick="ownerDepartment(\''+d.id+'\')">فتح</button></div>'}).join('')+'</div>'+
-      '<div class="section-head"><h2>تعيينات الدكاترة</h2><div class="actions"><button class="btn small" onclick="openRoleAssignment()">إسناد مادة</button><button class="btn secondary small" onclick="showAssignments()">عرض التعيينات</button></div></div>');
+      '<div class="section-head"><h2>تعيينات الدكاترة</h2><div class="actions"><button class="btn small" onclick="openRoleAssignment()">إسناد مادة</button><button class="btn secondary small" onclick="showAssignments()">عرض التعيينات</button></div></div><button class="btn secondary" onclick="showAttendanceSessions()">تقارير الحضور والغياب</button>');
   }catch(e){toast(authError(e))}
 };
 renderDoctor=async function(){
@@ -378,8 +378,20 @@ window.showAttendanceQR=async function(sessionId,payload,endsAt){
 };
 window.endDoctorSession=async function(id){try{await attendanceApi('end',{sessionId:id});if(window.cemsQrTimer)clearInterval(window.cemsQrTimer);toast('تم إنهاء جلسة الحضور');renderDoctor()}catch(e){toast(e.message)}};
 window.attendanceReport=async function(sessionId){
-  try{const q=await db.collection('cems_v2_attendanceRecords').where('sessionId','==',sessionId).where('doctorUid','==',me.uid).get(),rows=q.docs.map(function(d){const x=d.data();return '<div class="list-item"><div class="grow"><b>'+esc(x.uid)+'</b><p>'+((x.attendedAt&&x.attendedAt.toDate)?x.attendedAt.toDate().toLocaleString('ar-EG'):'تم تسجيل الحضور')+'</p></div><span class="file-tag">حاضر</span></div>'}).join('');
-    page('<div class="crumb"><button onclick="renderDoctor()">مساحة الدكتور</button> / تقرير الحضور</div><section class="hero"><h2>تقرير الجلسة</h2><p>عدد الحضور المسجل: '+q.size+'</p></section><div class="list" style="margin-top:14px">'+(rows||'<div class="empty">لم يسجل أي طالب حضوره بعد.</div>')+'</div><div class="notice">التقرير يعرض الحضور المسجل فقط. قائمة الغياب تحتاج roster رسمي للطلاب المسجلين في المادة.</div>');
+  try{
+    const report=await attendanceApi('report',{sessionId});
+    const row=function(x,status){return '<div class="list-item"><div class="grow"><b>'+esc(x.name)+'</b><p>'+esc(x.uid)+'</p></div><span class="file-tag">'+status+'</span></div>'};
+    const present=report.present.map(function(x){return row(x,'حاضر')}).join('');
+    const absent=report.absent.map(function(x){return row(x,'غائب')}).join('');
+    page('<div class="crumb"><button onclick="renderHome()">الرئيسية</button> / تقرير الحضور</div><section class="hero"><h2>'+esc(report.subjectName||'تقرير الحضور')+'</h2><p>'+esc(report.departmentName||'')+' · '+yearName(report.year)+'</p><div class="chips"><span class="chip">إجمالي الطلاب: '+report.total+'</span><span class="chip">الحضور: '+report.presentCount+'</span><span class="chip">الغياب: '+report.absentCount+'</span></div></section><div class="section-head"><h2>الحاضرون ('+report.presentCount+')</h2></div><div class="list">'+(present||'<div class="empty">لا يوجد حضور مسجل.</div>')+'</div><div class="section-head"><h2>الغائبون ('+report.absentCount+')</h2></div><div class="list">'+(absent||'<div class="empty">ما في غياب مسجل.</div>')+'</div>');
+  }catch(e){toast(e.message||authError(e))}
+};
+window.showAttendanceSessions=async function(){
+  if(!isOwner()&&!isAdmin())return toast('التقارير متاحة للإدارة والمالك');
+  try{
+    const snap=await db.collection('cems_v2_attendanceSessions').get(),subjects=await db.collection('cems_v2_subjects').get();
+    const rows=snap.docs.map(function(d){const s=d.data(),sub=subjects.docs.find(function(x){return x.id===s.subjectId});return {id:d.id,data:s,name:sub?.data().name||s.subjectId}}).sort(function(a,b){return (b.data.createdAt?.toMillis?.()||0)-(a.data.createdAt?.toMillis?.()||0)});
+    page('<div class="crumb"><button onclick="renderHome()">الرئيسية</button> / تقارير الحضور</div><div class="section-head"><h2>جلسات الحضور</h2><span class="file-tag">'+rows.length+' جلسة</span></div><div class="list">'+(rows.map(function(x){return '<div class="list-item"><div class="grow"><b>'+esc(x.name)+'</b><p>'+yearName(String(x.data.year))+' · '+(x.data.status==='active'?'نشطة':x.data.status==='ended'?'منتهية':'انتهت')+'</p></div><button class="btn small" onclick="attendanceReport(\\''+x.id+'\\')">التقرير</button></div>'}).join('')||'<div class="empty">لا توجد جلسات حضور حتى الآن.</div>')+'</div>');
   }catch(e){toast(authError(e))}
 };
 window.openStudentQrScanner=async function(){
