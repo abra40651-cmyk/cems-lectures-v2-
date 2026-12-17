@@ -170,6 +170,46 @@ async function handleScan(user, body) {
   });
   return json(result);
 }
+async function handleReport(user, body) {
+  if (!user.owner && !['admin', 'doctor'].includes(user.role)) {
+    throw Object.assign(new Error('التقرير متاح للإدارة والدكتور فقط.'), { status: 403 });
+  }
+  const sessionId = String(body.sessionId || '');
+  if (!sessionId || sessionId.length > 150) return fail('رقم الجلسة غير صالح.');
+  const sessionSnap = await db().collection(SESSION_COLLECTION).doc(sessionId).get();
+  if (!sessionSnap.exists) throw Object.assign(new Error('جلسة الحضور غير موجودة.'), { status: 404 });
+  const session = sessionSnap.data();
+  if (!user.owner && user.role !== 'admin' && session.doctorUid !== user.uid) {
+    throw Object.assign(new Error('الجلسة لا تخص حسابك.'), { status: 403 });
+  }
+  const [usersSnap, recordsSnap, subjectSnap, departmentSnap] = await Promise.all([
+    db().collection('cems_v2_users').get(),
+    db().collection(RECORD_COLLECTION).where('sessionId', '==', sessionId).get(),
+    db().collection('cems_v2_subjects').doc(session.subjectId).get(),
+    db().collection('cems_v2_departments').doc(session.departmentId).get()
+  ]);
+  const students = usersSnap.docs.filter(d => {
+    const u = d.data();
+    return u.role === 'student' && u.status !== 'disabled' &&
+      u.departmentId === session.departmentId && String(u.year) === String(session.year);
+  });
+  const records = new Map(recordsSnap.docs.map(d => [d.data().uid, d.data()]));
+  const present = [], absent = [];
+  for (const doc of students) {
+    const u = doc.data();
+    const item = { uid: doc.id, name: String(u.name || 'اسم غير مسجل') };
+    if (records.has(doc.id)) {
+      const record = records.get(doc.id);
+      present.push({ ...item, attendedAt: record.attendedAt?.toDate?.()?.toISOString?.() || null });
+    } else absent.push(item);
+  }
+  return json({
+    sessionId, subjectName: subjectSnap.exists ? (subjectSnap.data().name || '') : '',
+    departmentName: departmentSnap.exists ? (departmentSnap.data().name || '') : '',
+    year: String(session.year), present, absent,
+    presentCount: present.length, absentCount: absent.length, total: students.length
+  });
+}
 export default async request => {
   try {
     requireMethod(request);
@@ -181,6 +221,7 @@ export default async request => {
       case 'rotate': return await handleRotate(user, body);
       case 'end': return await handleEnd(user, body);
       case 'scan': return await handleScan(user, body);
+      case 'report': return await handleReport(user, body);
       default: return fail('العملية غير مدعومة.', 404);
     }
   } catch (error) {
