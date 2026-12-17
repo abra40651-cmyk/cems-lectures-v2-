@@ -1,50 +1,71 @@
-# CEMS QR Attendance — preparation notes
+# CEMS Roles and QR Attendance — preparation branch
 
-This branch is preparation only. Nothing here is deployed to the live Netlify site or applied to Firebase.
+This is a preparation branch only. It is not the production website and has not been deployed to Netlify. Do not merge to main until the required secret is configured and the production checklist is completed.
 
-## Required Netlify environment variable
+## Roles
 
-Set `FIREBASE_SERVICE_ACCOUNT_JSON` to the complete JSON service-account key for the existing Firebase project `cems-lectures`. Keep it in Netlify environment variables only; never commit the JSON key to GitHub or put it in the browser.
+- Owner: the existing owner email; full control and protected account.
+- Admin: manages academic departments, years, semesters, subjects, lectures, and doctor assignments.
+- Doctor: sees multiple assignments across departments and years, starts and ends QR attendance sessions, and views attendance reports for their own sessions.
+- Student: sees their own specialty/year and scans the active QR code to register attendance.
+- Legacy leader profiles are preserved. They are not deleted or silently converted; they see a notice explaining that the previous role is retired.
 
-The service account needs Firestore read/write access for the attendance collections and permission to verify Firebase Authentication ID tokens (including revoked-token checks). Do not deploy the attendance function until this variable is configured and tested.
+Only the owner can promote an account to admin or doctor. Admins can manage academic content and activate/deactivate non-owner accounts, but cannot change roles.
 
-## Doctor assignment document
+## Doctor assignment schema
 
 Collection: `cems_v2_doctorAssignments`
 
-Document ID is deterministic: `{doctorUid}_{subjectId}`. This guarantees one active assignment per doctor/subject.
+Document ID: `{doctorUid}_{subjectId}`
 
 Required fields:
-- `doctorUid`: Firebase Authentication UID of a user whose profile role is `doctor`
+- `doctorUid`: Firebase Auth UID whose profile role is `doctor`
 - `departmentId`
 - `year`: string `1` or `2`
 - `semesterId`
 - `subjectId`
 - `active`: boolean
 - `createdAt`
-- `createdBy`: owner/admin UID
+- `createdBy`: authenticated owner/admin UID
 
-The backend cross-checks the department, semester and subject documents before creating an attendance session. A doctor can hold multiple assignment documents across departments and years.
+The backend and Firestore rules cross-check the doctor, department, semester, and subject. Each doctor may have multiple assignment documents across different specialties and years.
 
-## Attendance collections
+## QR attendance
 
-- `cems_v2_attendanceSessions`: server-created sessions, rotating token hash, expiry and assignment scope.
-- `cems_v2_attendanceRecords`: server-created attendance records. Deterministic record ID `{sessionId}_{studentUid}` prevents duplicate attendance for the same session.
+Netlify function: `/.netlify/functions/attendance`
 
-Firestore client writes to both attendance collections are denied by the draft rules. Netlify uses Firebase Admin SDK and writes from the trusted server.
+POST actions:
+- `start`: doctor only; `{ "action":"start", "assignmentId":"...", "durationMinutes":90 }`
+- `rotate`: owning doctor only; `{ "action":"rotate", "sessionId":"..." }`
+- `end`: owning doctor only; `{ "action":"end", "sessionId":"..." }`
+- `scan`: verified student only; `{ "action":"scan", "sessionId":"...", "token":"..." }`
+- `report`: owner/admin or the doctor who owns the session; `{ "action":"report", "sessionId":"..." }`
 
-## Endpoint
+The server verifies Firebase ID tokens (including revocation), checks account status and email verification, verifies active doctor assignments, creates random QR tokens with a 60-second lifetime, stores only token hashes, and records attendance server-side with a transaction. Duplicate attendance for the same student/session is rejected.
 
-POST `/.netlify/functions/attendance` with Firebase ID token in the Authorization Bearer header.
+The report returns present and absent lists using the current student roster for the matching department/year. This is a cohort roster; if course-specific enrolment is introduced later, the roster source must be changed to that authoritative enrolment list.
 
-Actions:
-- `start`: doctor only; body `{ "action":"start", "assignmentId":"...", "durationMinutes":90 }`
-- `rotate`: owning doctor only; body `{ "action":"rotate", "sessionId":"..." }`
-- `end`: owning doctor only; body `{ "action":"end", "sessionId":"..." }`
-- `scan`: verified student only; body `{ "action":"scan", "sessionId":"...", "token":"..." }`
+## Required Netlify secret
 
-QR token lifetime is 60 seconds. Session duration is limited to 5–180 minutes. The browser must request a new token before expiry and render the returned `{sessionId, token}` payload as a QR code.
+Before deploying, add the environment variable:
 
-## Important incomplete work
+`FIREBASE_SERVICE_ACCOUNT_JSON`
 
-The frontend role dashboards, owner/admin doctor-assignment UI, QR rendering/scanning UI, attendance reports and absence roster are not yet wired to these endpoints. The draft `firestore.rules` must be reviewed in the Firebase Rules Simulator before it replaces the live rules. Do not deploy this branch yet.
+Value: the complete Firebase service-account JSON key for project `cems-lectures`. Generate it from Firebase Console → Project settings → Service accounts → Generate new private key. Store it only in Netlify environment variables; never paste it into chat, commit it to GitHub, or expose it in browser code.
+
+The service account needs permission to read/write Firestore and verify Firebase Authentication ID tokens. Redeploy after adding the variable.
+
+## Camera and APK
+
+The student scanner uses the browser camera through `html5-qrcode`. It requires HTTPS and camera permission. Before converting the production site to APK, verify that AppCreator's WebView grants camera permission and that the phone prompts the student to allow camera access. If the WebView blocks camera APIs, configure the AppCreator camera permission/feature first.
+
+## Deployment checklist
+
+1. Configure `FIREBASE_SERVICE_ACCOUNT_JSON` in Netlify.
+2. Apply the reviewed `firestore.rules` to Firebase.
+3. Confirm the branch's GitHub syntax workflow passes.
+4. Test owner/admin role assignment, multiple doctor assignments, student QR scan, duplicate scan rejection, session rotation/expiry, and present/absent report using test accounts.
+5. Verify the camera inside the actual AppCreator APK/WebView.
+6. Only then merge this branch to `main` and perform the single production deployment.
+
+No production deployment has been initiated from this branch.
