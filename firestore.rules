@@ -100,9 +100,7 @@ service cloud.firestore {
     }
     match /cems_v2_semesters/{id} {
       allow read: if activeUser();
-      allow create: if manager() ||
-        (validScope(request.resource.data) &&
-          student() == false && assignedDoctorFor(request.resource.data));
+      allow create: if manager();
       allow update, delete: if manager();
     }
     match /cems_v2_subjects/{id} {
@@ -111,7 +109,7 @@ service cloud.firestore {
     }
     match /cems_v2_lectures/{id} {
       allow read: if manager() ||
-        (student() && userPath(request.auth.uid) != null &&
+        (student() &&
           me().departmentId == resource.data.departmentId &&
           me().year == resource.data.year) ||
         assignedDoctorFor(resource.data);
@@ -142,6 +140,7 @@ service cloud.firestore {
       allow create: if manager() &&
         request.resource.data.keys().hasAll(['doctorUid','departmentId','year','semesterId','subjectId','active','createdAt','createdBy']) &&
         request.resource.data.doctorUid is string &&
+        id == request.resource.data.doctorUid + '_' + request.resource.data.subjectId &&
         validScope(request.resource.data) &&
         request.resource.data.active is bool;
       allow update: if manager() &&
