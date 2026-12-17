@@ -30,7 +30,7 @@ function adminApp() {
 }
 
 async function authenticate(request) {
-  const token = (request.headers.get('authorization') || '').replace(/^Bearer\\s+/i, '');
+  const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!token) throw Object.assign(new Error('سجّل الدخول أولاً'), { status: 401 });
   let claims;
   try { claims = await getAuth(adminApp()).verifyIdToken(token, true); }
@@ -43,7 +43,7 @@ async function authenticate(request) {
   const f = doc.fields || {};
   const user = {
     uid: claims.uid,
-    email: String(f.email?.stringValue || claims.email || '').toLowerCase(),
+    email: String(claims.email || '').toLowerCase(),
     role: f.role?.stringValue || 'student',
     status: f.status?.stringValue || 'active',
     departmentId: f.departmentId?.stringValue || '',
