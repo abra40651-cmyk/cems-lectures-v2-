@@ -40,7 +40,7 @@ async function signedIn(request) {
   const token = header.replace(/^Bearer\s+/i, '');
   if (!token) throw Object.assign(new Error('سجّل الدخول أولاً.'), { status: 401 });
   let claims;
-  try { claims = await auth().verifyIdToken(token, true); }
+  try { claims = await auth().verifyIdToken(token); }
   catch { throw Object.assign(new Error('جلسة الدخول غير صالحة أو انتهت. سجّل الدخول مجدداً.'), { status: 401 }); }
   const snap = await db().collection('cems_v2_users').doc(claims.uid).get();
   if (!snap.exists) throw Object.assign(new Error('ملف الحساب غير موجود.'), { status: 403 });
