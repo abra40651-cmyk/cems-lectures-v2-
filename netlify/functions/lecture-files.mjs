@@ -122,7 +122,7 @@ export default async (request) => {
       if (!key.startsWith('lectures/')) return bad('مسار الملف غير صحيح', 400);
       const meta = await store.get(`_meta/${encodeURIComponent(key)}`, { type: 'json' });
       if (!meta) return bad('الملف غير موجود', 404);
-      checkScope(user, meta, false);
+      await checkScope(user, meta, false);
       const ticket = crypto.randomUUID();
       await store.set(`_download_tickets/${ticket}`, JSON.stringify({
         key,
@@ -147,7 +147,7 @@ export default async (request) => {
         createdAt: Date.now()
       };
 
-      checkScope(user, meta, true);
+      await checkScope(user, meta, true);
 
       if (
         !meta.departmentId ||
@@ -179,7 +179,7 @@ export default async (request) => {
         return bad('جلسة الرفع غير موجودة أو انتهت', 404);
       }
 
-      checkScope(user, raw, true);
+      await checkScope(user, raw, true);
 
       if (!Number.isInteger(index) || index < 0 || index >= raw.chunks) {
         return bad('رقم الجزء غير صحيح');
@@ -209,7 +209,7 @@ export default async (request) => {
         return bad('جلسة الرفع غير موجودة أو انتهت', 404);
       }
 
-      checkScope(user, meta, true);
+      await checkScope(user, meta, true);
 
       const parts = [];
       let total = 0;
@@ -293,7 +293,7 @@ export default async (request) => {
 
       if (!meta) return json({ ok: true });
 
-      checkScope(user, meta, true);
+      await checkScope(user, meta, true);
 
       await store.delete(key);
       await store.delete(`_meta/${encodeURIComponent(key)}`);
@@ -307,7 +307,7 @@ export default async (request) => {
       if (!key.startsWith('lectures/')) return bad('مسار الملف غير صحيح', 400);
       const meta = await store.get(`_meta/${encodeURIComponent(key)}`, { type: 'json' });
       if (!meta) return bad('الملف غير موجود', 404);
-      checkScope(user, meta, false);
+      await checkScope(user, meta, false);
       const ticket = crypto.randomUUID();
       await store.set(`_download_tickets/${ticket}`, JSON.stringify({ key, expiresAt: Date.now() + 60000 }));
       return json({ ticket });
@@ -326,7 +326,7 @@ export default async (request) => {
 
       if (!meta) return bad('الملف غير موجود', 404);
 
-      checkScope(user, meta, false);
+      await checkScope(user, meta, false);
 
       const blob = await store.get(key, { type: 'blob' });
 
