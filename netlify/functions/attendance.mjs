@@ -261,6 +261,7 @@ async function handleScan(user, body) {
       sessionId, uid: user.uid, doctorUid: s.doctorUid,
       assignmentId: s.assignmentId, departmentId: s.departmentId,
       year: String(s.year), semesterId: s.semesterId, subjectId: s.subjectId,
+      name: String(student.name || user.name || '').trim(),
       attendedAt: FieldValue.serverTimestamp(), status: 'present'
     });
     return { ok: true };
@@ -279,40 +280,45 @@ async function handleReport(user, body) {
   if (!user.owner && user.role !== 'admin' && session.doctorUid !== user.uid) {
     throw Object.assign(new Error('الجلسة لا تخص حسابك.'), { status: 403 });
   }
-  const [usersSnap, recordsSnap, subjectSnap, departmentSnap] = await Promise.all([
-    db().collection('cems_v2_users').get(),
+  const [recordsSnap, subjectSnap, departmentSnap, semesterSnap] = await Promise.all([
     db().collection(RECORD_COLLECTION).where('sessionId', '==', sessionId).get(),
     db().collection('cems_v2_subjects').doc(session.subjectId).get(),
-    db().collection('cems_v2_departments').doc(session.departmentId).get()
+    db().collection('cems_v2_departments').doc(session.departmentId).get(),
+    db().collection('cems_v2_semesters').doc(session.semesterId).get()
   ]);
-  const students = usersSnap.docs.filter(d => {
-    const u = d.data();
-    return u.role === 'student' && u.status !== 'disabled' &&
-      u.departmentId === session.departmentId && String(u.year) === String(session.year);
-  });
-  const records = new Map(recordsSnap.docs.map(d => [d.data().uid, d.data()]));
-  const present = [], absent = [];
-  for (const doc of students) {
-    const u = doc.data();
-    let studentName = String(u.name || '').trim();
-    // Older profiles may have the full name in Firebase Authentication only.
+  const present = await Promise.all(recordsSnap.docs.map(async doc => {
+    const record = doc.data();
+    let studentName = String(record.name || '').trim();
+    if (!studentName) {
+      const profileSnap = await db().collection('cems_v2_users').doc(record.uid).get();
+      studentName = String(profileSnap.data()?.name || '').trim();
+    }
     if (!studentName) {
       try {
-        const authUser = await getAuth(adminApp()).getUser(doc.id);
+        const authUser = await getAuth(adminApp()).getUser(record.uid);
         studentName = String(authUser.displayName || '').trim();
       } catch {}
     }
-    const item = { uid: doc.id, name: studentName || 'الاسم غير متوفر' };
-    if (records.has(doc.id)) {
-      const record = records.get(doc.id);
-      present.push({ ...item, attendedAt: record.attendedAt?.toDate?.()?.toISOString?.() || null });
-    } else absent.push(item);
-  }
+    return {
+      uid: record.uid,
+      name: studentName || 'الاسم غير متوفر',
+      attendedAt: record.attendedAt?.toDate?.()?.toISOString?.() || null
+    };
+  }));
+  present.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  const startedAt = session.startedAt?.toDate?.()?.toISOString?.() ||
+    session.createdAt?.toDate?.()?.toISOString?.() || null;
   return json({
-    sessionId, subjectName: subjectSnap.exists ? (subjectSnap.data().name || '') : '',
+    sessionId,
+    subjectName: subjectSnap.exists ? (subjectSnap.data().name || '') : '',
     departmentName: departmentSnap.exists ? (departmentSnap.data().name || '') : '',
-    year: String(session.year), present, absent,
-    presentCount: present.length, absentCount: absent.length, total: students.length
+    semesterName: semesterSnap.exists ? (semesterSnap.data().name || '') : '',
+    year: String(session.year),
+    startedAt,
+    endedAt: session.endedAt?.toDate?.()?.toISOString?.() || null,
+    status: session.status || '',
+    present,
+    presentCount: present.length
   });
 }
 export default async request => {
