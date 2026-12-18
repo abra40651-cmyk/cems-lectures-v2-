@@ -201,6 +201,29 @@ async function handleDelete(user, body) {
   await sessionRef.delete();
   return json({ ok: true, deletedRecords: recordsSnap.size });
 }
+async function handleDeleteAccount(user, body) {
+  if (!user.owner && user.role !== 'admin') throw Object.assign(new Error('حذف الحسابات متاح للمالك والإدارة فقط.'), { status: 403 });
+  const uid = String(body.uid || '');
+  if (!uid || uid.length > 128) return fail('معرّف الحساب غير صالح.');
+  if (uid === user.uid) return fail('ما ممكن تحذف الحساب المسجل به حالياً.');
+  const userRef = db().collection('cems_v2_users').doc(uid);
+  const profileSnap = await userRef.get();
+  const targetRole = profileSnap.exists ? String(profileSnap.data().role || '') : '';
+  if (targetRole === 'owner') return fail('حساب المالك الأساسي محمي ولا يمكن حذفه.', 403);
+  if (!user.owner && !['student', 'doctor'].includes(targetRole)) return fail('الإدارة يمكنها حذف حسابات الطلاب والدكاترة فقط.', 403);
+  if (!profileSnap.exists) { try { await auth().getUser(uid); } catch (error) { if (error.code === 'auth/user-not-found') return fail('الحساب غير موجود في Firebase ولا يوجد ملف لحذفه.', 404); throw error; } }
+  if (targetRole === 'doctor') {
+    const assignments = await db().collection(ASSIGNMENT_COLLECTION).where('doctorUid', '==', uid).get();
+    for (let i = 0; i < assignments.docs.length; i += 450) {
+      const batch = db().batch();
+      assignments.docs.slice(i, i + 450).forEach(doc => batch.update(doc.ref, { active: false, deletedDoctor: true, updatedAt: FieldValue.serverTimestamp() }));
+      await batch.commit();
+    }
+  }
+  try { await auth().deleteUser(uid); } catch (error) { if (error.code !== 'auth/user-not-found') throw error; }
+  if (profileSnap.exists) await userRef.delete();
+  return json({ ok: true, uid, deletedProfile: profileSnap.exists, preservedAttendanceHistory: true });
+}
 async function handleScan(user, body) {
   requireRole(user, ['student']);
   const sessionId = String(body.sessionId || ''), token = String(body.token || '');
@@ -303,6 +326,7 @@ export default async request => {
       case 'rotate': return await handleRotate(user, body);
       case 'end': return await handleEnd(user, body);
       case 'delete': return await handleDelete(user, body);
+      case 'deleteAccount': return await handleDeleteAccount(user, body);
       case 'scan': return await handleScan(user, body);
       case 'report': return await handleReport(user, body);
       default: return fail('العملية غير مدعومة.', 404);
