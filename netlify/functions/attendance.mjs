@@ -134,7 +134,7 @@ async function getAssignment(assignmentId, doctorUid) {
       su.semesterId !== a.semesterId || su.departmentId !== a.departmentId || String(su.year) !== String(a.year)) {
     throw Object.assign(new Error('بيانات التعيين لا تطابق بيانات المادة المسجلة.'), { status: 409 });
   }
-  return { ...a, id: snap.id, subjectName: su.name || '', semesterName: sm.name || '' };
+  return { ...a, id: snap.id, subjectName: su.name || '', departmentName: dep.data().name || '', semesterName: sm.name || '' };
 }
 async function handleStart(user, body) {
   requireRole(user, ['doctor']);
@@ -142,10 +142,11 @@ async function handleStart(user, body) {
   const now = Date.now(), token = newToken();
   const ref = db().collection(SESSION_COLLECTION).doc();
   await ref.create({
-    doctorUid: user.uid, assignmentId: assignment.id,
-    departmentId: assignment.departmentId, year: String(assignment.year),
-    semesterId: assignment.semesterId, subjectId: assignment.subjectId,
-    status: 'active', tokenHash: sha(token),
+    doctorUid: user.uid, doctorName: String(user.name || ''), assignmentId: assignment.id,
+    departmentId: assignment.departmentId, departmentName: assignment.departmentName,
+    year: String(assignment.year), semesterId: assignment.semesterId,
+    semesterName: assignment.semesterName, subjectId: assignment.subjectId,
+    subjectName: assignment.subjectName, status: 'active', tokenHash: sha(token),
     tokenExpiresAt: Timestamp.fromMillis(now + TOKEN_TTL_MS),
     startedAt: FieldValue.serverTimestamp(),
     createdAt: FieldValue.serverTimestamp()
@@ -261,7 +262,7 @@ async function handleScan(user, body) {
       sessionId, uid: user.uid, doctorUid: s.doctorUid,
       assignmentId: s.assignmentId, departmentId: s.departmentId,
       year: String(s.year), semesterId: s.semesterId, subjectId: s.subjectId,
-      name: String(student.name || user.name || '').trim(),
+      name: String(student.name || user.name || ''),
       attendedAt: FieldValue.serverTimestamp(), status: 'present'
     });
     return { ok: true };
@@ -310,9 +311,9 @@ async function handleReport(user, body) {
     session.createdAt?.toDate?.()?.toISOString?.() || null;
   return json({
     sessionId,
-    subjectName: subjectSnap.exists ? (subjectSnap.data().name || '') : '',
-    departmentName: departmentSnap.exists ? (departmentSnap.data().name || '') : '',
-    semesterName: semesterSnap.exists ? (semesterSnap.data().name || '') : '',
+    subjectName: session.subjectName || (subjectSnap.exists ? (subjectSnap.data().name || '') : ''),
+    departmentName: session.departmentName || (departmentSnap.exists ? (departmentSnap.data().name || '') : ''),
+    semesterName: session.semesterName || (semesterSnap.exists ? (semesterSnap.data().name || '') : ''),
     year: String(session.year),
     startedAt,
     endedAt: session.endedAt?.toDate?.()?.toISOString?.() || null,
