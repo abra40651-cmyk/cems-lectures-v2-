@@ -461,12 +461,36 @@ renderStudent=async function(){
 };
 window.ownerUsers=async function(kind){
   if(!isOwner()&&!isAdmin())return toast('ما عندك صلاحية');
-  const allowed=['student','doctor','admin','leader','all'];kind=kind||'student';
+  const allowed=['student','doctor','admin','leader','all'];kind=kind||'all';
   const [us,ds]=await Promise.all([db.collection('cems_v2_users').get(),getDepartments()]);
   const all=us.docs.map(function(d){return Object.assign({id:d.id},d.data())}).filter(function(u){return allowed.includes(u.role)});
-  const draw=function(filter){const q=(filter||'').toLowerCase();const items=all.filter(function(u){return (kind==='all'||u.role===kind)&&((u.name||'').toLowerCase().includes(q)||(u.email||'').toLowerCase().includes(q))});$('#ownerUserList').innerHTML=items.map(function(u){return '<div class="list-item"><div class="grow"><b>'+esc(u.name||'اسم غير مسجل')+'</b><p>'+esc(u.email||'')+' · '+esc(u.role)+' · '+(u.status==='disabled'?'معطّل':'نشط')+'</p></div>'+(u.role==='leader'?'<span class="file-tag">قديم محفوظ</span>':(u.id===me.uid?'<span class="file-tag">حسابك</span>':'<button class="btn ghost small" onclick="ownerToggleUser(\''+u.id+'\',\''+(u.status==='disabled'?'enable':'disable')+'\')">'+(u.status==='disabled'?'تفعيل':'تعطيل')+'</button>'))+'</div>'}).join('')||'<div class="empty">ما لقينا حسابات.</div>'};
-  page('<div class="crumb"><button onclick="renderHome()">الرئيسية</button> / الحسابات</div><div class="section-head"><h2>إدارة '+esc(kind==='all'?'الحسابات':kind)+'</h2><span class="file-tag">'+all.filter(function(u){return kind==='all'||u.role===kind}).length+' حساب</span></div><input id="ownerUserSearch" placeholder="ابحث بالاسم أو البريد..." style="width:100%;padding:12px;border:1px solid var(--line);border-radius:13px;background:#0d1930;color:var(--ink);margin-bottom:13px"><div class="list" id="ownerUserList"></div>');
+  const draw=function(filter){
+    const q=(filter||'').toLowerCase();
+    const items=all.filter(function(u){return (kind==='all'||u.role===kind)&&((u.name||'').toLowerCase().includes(q)||(u.email||'').toLowerCase().includes(q))});
+    $('#ownerUserList').innerHTML=items.map(function(u){
+      const self=u.id===me.uid, protectedAccount=u.role==='owner'||u.role==='leader';
+      const canDelete=!self&&!protectedAccount&&(isOwner()||(['student','doctor'].includes(u.role)&&isAdmin()));
+      const actions=(self?'<span class="file-tag">حسابك</span>':(protectedAccount?'<span class="file-tag">'+(u.role==='leader'?'حساب قديم محفوظ':'محمي')+'</span>':''));
+      return '<div class="list-item"><div class="grow"><b>'+esc(u.name||'اسم غير مسجل')+'</b><p>'+esc(u.email||'')+' · '+esc(u.role)+' · '+(u.status==='disabled'?'معطّل':'نشط')+(u.departmentId?' · '+esc(ds.find(function(x){return x.id===u.departmentId})?.name||''):'')+'</p></div><div class="actions">'+actions+(canDelete?'<button class="btn danger small" onclick="ownerDeleteUser(\''+u.id+'\')">حذف</button>':'')+'</div></div>';
+    }).join('')||'<div class="empty">ما لقينا حسابات.</div>';
+  };
+  page('<div class="crumb"><button onclick="renderHome()">الرئيسية</button> / الحسابات</div><div class="section-head"><h2>إدارة '+esc(kind==='all'?'كل الحسابات':kind==='student'?'الطلاب':kind==='doctor'?'الدكاترة':kind==='admin'?'الإدارة':'الحسابات القديمة')+'</h2><span class="file-tag">'+all.filter(function(u){return kind==='all'||u.role===kind}).length+' حساب</span></div><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn ghost small" onclick="ownerUsers('all')">الكل</button><button class="btn ghost small" onclick="ownerUsers('student')">الطلاب</button><button class="btn ghost small" onclick="ownerUsers('doctor')">الدكاترة</button><button class="btn ghost small" onclick="ownerUsers('admin')">الإدارة</button></div><input id="ownerUserSearch" placeholder="ابحث بالاسم أو البريد..." style="width:100%;padding:12px;border:1px solid var(--line);border-radius:13px;background:#0d1930;color:var(--ink);margin-bottom:13px"><div class="list" id="ownerUserList"></div>');
   $('#ownerUserSearch').oninput=function(e){draw(e.target.value)};draw('');
+};
+window.ownerDeleteUser=async function(uid){
+  if(!isOwner()&&!isAdmin())return toast('ما عندك صلاحية');
+  if(!uid||uid===me.uid)return toast('ما ممكن تحذف حسابك الحالي');
+  const target=(await db.collection('cems_v2_users').doc(uid).get()).data()||{};
+  if(target.role==='owner'||target.role==='leader')return toast('الحساب دا محمي');
+  if(isAdmin()&&!isOwner()&&!['student','doctor'].includes(target.role))return toast('الإدارة يمكنها حذف الطلاب والدكاترة فقط');
+  const label=target.name||target.email||uid;
+  if(!confirm('متأكد داير تحذف حساب '+label+' نهائياً؟\nسيتم حذف تسجيل الدخول وملف الحساب. سجلات الحضور والمحاضرات ستظل محفوظة.'))return;
+  try{
+    const out=await attendanceApi('deleteAccount',{uid:uid});
+    if(!out||out.ok!==true)throw new Error(out?.error||'تعذر حذف الحساب');
+    toast('تم حذف الحساب وتحديث القائمة');
+    ownerUsers('all');
+  }catch(e){toast(e.message||authError(e))}
 };
 window.ownerToggleUser=async function(uid,action){if(!isOwner()||uid===me.uid)return toast('العملية غير مسموحة');try{const ref=db.collection('cems_v2_users').doc(uid),s=await ref.get();if(!s.exists||s.data().role==='owner'||s.data().role==='leader')throw new Error('لا يمكن تعطيل هذا الحساب من هنا');await ref.update({status:action==='disable'?'disabled':firebase.firestore.FieldValue.delete(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});toast('تم تحديث حالة الحساب');ownerUsers('all')}catch(e){toast(authError(e))}};
 
