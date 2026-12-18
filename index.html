@@ -484,7 +484,7 @@ window.ownerDeleteUser=async function(uid){
   if(target.role==='owner'||target.role==='leader')return toast('الحساب دا محمي');
   if(isAdmin()&&!isOwner()&&!['student','doctor'].includes(target.role))return toast('الإدارة يمكنها حذف الطلاب والدكاترة فقط');
   const label=target.name||target.email||uid;
-  if(!confirm('متأكد داير تحذف حساب '+label+' نهائياً؟\nسيتم حذف تسجيل الدخول وملف الحساب. سجلات الحضور والمحاضرات ستظل محفوظة.'))return;
+  if(!confirm('متأكد داير تحذف حساب '+label+' نهائياً؟ سيتم حذف تسجيل الدخول وملف الحساب، مع الحفاظ على سجلات الحضور والمحاضرات.'))return;
   try{
     const out=await attendanceApi('deleteAccount',{uid:uid});
     if(!out||out.ok!==true)throw new Error(out?.error||'تعذر حذف الحساب');
