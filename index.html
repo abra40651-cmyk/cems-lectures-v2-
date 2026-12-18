@@ -434,9 +434,26 @@ window.attendanceReport=async function(sessionId,fromQr=false){
 window.showAttendanceSessions=async function(){
   if(!isOwner()&&!isAdmin())return toast('التقارير متاحة للإدارة والمالك');
   try{
-    const snap=await db.collection('cems_v2_attendanceSessions').get(),subjects=await db.collection('cems_v2_subjects').get();
-    const rows=snap.docs.map(function(d){const s=d.data(),sub=subjects.docs.find(function(x){return x.id===s.subjectId});return {id:d.id,data:s,name:sub?.data().name||s.subjectId}}).sort(function(a,b){return (b.data.createdAt?.toMillis?.()||0)-(a.data.createdAt?.toMillis?.()||0)});
-    page('<div class="crumb"><button onclick="renderHome()">الرئيسية</button> / تقارير الحضور</div><div class="section-head"><h2>جلسات الحضور</h2><span class="file-tag">'+rows.length+' جلسة</span></div><div class="list">'+(rows.map(function(x){return '<div class="list-item"><div class="grow"><b>'+esc(x.name)+'</b><p>'+yearName(String(x.data.year))+' · '+(x.data.status==='active'?'نشطة':x.data.status==='ended'?'منتهية':'انتهت')+'</p></div><button class="btn small" onclick="attendanceReport(\''+x.id+'\')">التقرير</button></div>'}).join('')||'<div class="empty">لا توجد جلسات حضور حتى الآن.</div>')+'</div>');
+    const [snap,subjects,deps,sems]=await Promise.all([
+      db.collection('cems_v2_attendanceSessions').get(),
+      db.collection('cems_v2_subjects').get(),
+      db.collection('cems_v2_departments').get(),
+      db.collection('cems_v2_semesters').get()
+    ]);
+    const rows=snap.docs.map(function(d){
+      const s=d.data(),sub=subjects.docs.find(function(x){return x.id===s.subjectId}),dep=deps.docs.find(function(x){return x.id===s.departmentId}),sem=sems.docs.find(function(x){return x.id===s.semesterId});
+      return {id:d.id,data:s,name:s.subjectName||sub?.data().name||s.subjectId,department:s.departmentName||dep?.data().name||'',semester:s.semesterName||sem?.data().name||''};
+    }).sort(function(a,b){
+      const subjectOrder=a.name.localeCompare(b.name,'ar');
+      if(subjectOrder)return subjectOrder;
+      const yearOrder=Number(a.data.year||0)-Number(b.data.year||0);
+      if(yearOrder)return yearOrder;
+      return (b.data.startedAt?.toMillis?.()||b.data.createdAt?.toMillis?.()||0)-(a.data.startedAt?.toMillis?.()||a.data.createdAt?.toMillis?.()||0);
+    });
+    page('<div class="crumb"><button onclick="renderHome()">الرئيسية</button> / تقارير الحضور</div><div class="section-head"><h2>جلسات الحضور</h2><span class="file-tag">'+rows.length+' جلسة</span></div><div class="list">'+(rows.map(function(x){
+      const when=x.data.startedAt?.toDate?.()||x.data.createdAt?.toDate?.();
+      return '<div class="list-item"><div class="grow"><b>'+esc(x.name)+'</b><p>'+esc(x.department)+' · '+yearName(String(x.data.year))+' · '+esc(x.semester)+' · '+(when?when.toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'')+' · '+(x.data.status==='active'?'نشطة':x.data.status==='ended'?'منتهية':'انتهت')+'</p></div><button class="btn small" onclick="attendanceReport(\\''+x.id+'\\')">التقرير</button></div>';
+    }).join('')||'<div class="empty">لا توجد جلسات حضور حتى الآن.</div>')+'</div>');
   }catch(e){toast(authError(e))}
 };
 window.openStudentQrScanner=async function(){
