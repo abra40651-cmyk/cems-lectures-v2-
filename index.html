@@ -431,6 +431,12 @@ window.attendanceReport=async function(sessionId,fromQr=false){
     page('<div class="crumb"><button onclick="'+((fromQr||isDoctor())?'renderDoctor(true)':'renderHome()')+'">'+((fromQr||isDoctor())?'مساحة الدكتور':'الرئيسية')+'</button> / تقرير الحضور</div><section class="hero"><h2>'+esc(report.subjectName||'تقرير الحضور')+'</h2><p>'+esc(report.departmentName||'')+' · '+yearName(report.year)+' · '+esc(report.semesterName||'الفصل الدراسي')+'</p><p style="margin-top:8px">بداية الجلسة: '+esc(started)+'</p><p>النهاية: '+esc(ended)+'</p><div class="chips"><span class="chip">عدد الحاضرين: '+report.presentCount+'</span></div></section><div class="section-head"><h2>أسماء الحاضرين</h2></div><section class="card" style="padding:8px 12px"><div style="display:grid;gap:0">'+(present||'<div class="empty">لا يوجد حضور مسجل.</div>')+'</div></section>',false,fromQr);
   }catch(e){toast(e.message||authError(e))}
 };
+window.deleteAdminAttendanceSession=async function(id){
+  if(!isOwner()&&!isAdmin())return toast('حذف الجلسات متاح للإدارة والمالك فقط');
+  if(!confirm('متأكد داير تحذف الجلسة؟ حيتحذف معاها سجل حضور الطلاب والتقرير نهائياً.'))return;
+  try{await attendanceApi('delete',{sessionId:id});toast('تم حذف الجلسة وسجل حضورها');await showAttendanceSessions()}
+  catch(e){toast(e.message||authError(e))}
+};
 window.showAttendanceSessions=async function(){
   if(!isOwner()&&!isAdmin())return toast('التقارير متاحة للإدارة والمالك');
   try{
@@ -452,7 +458,7 @@ window.showAttendanceSessions=async function(){
     });
     page('<div class="crumb"><button onclick="renderHome()">الرئيسية</button> / تقارير الحضور</div><div class="section-head"><h2>جلسات الحضور</h2><span class="file-tag">'+rows.length+' جلسة</span></div><div class="list">'+(rows.map(function(x){
       const when=x.data.startedAt?.toDate?.()||x.data.createdAt?.toDate?.();
-      return '<div class="list-item"><div class="grow"><b>'+esc(x.name)+'</b><p>'+esc(x.department)+' · '+yearName(String(x.data.year))+' · '+esc(x.semester)+' · '+(when?when.toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'')+' · '+(x.data.status==='active'?'نشطة':x.data.status==='ended'?'منتهية':'انتهت')+'</p></div><button class="btn small" onclick="attendanceReport(\''+x.id+'\')">التقرير</button></div>';
+      return '<div class="list-item"><div class="grow"><b>'+esc(x.name)+'</b><p>'+esc(x.department)+' · '+yearName(String(x.data.year))+' · '+esc(x.semester)+' · '+(when?when.toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'')+' · '+(x.data.status==='active'?'نشطة':x.data.status==='ended'?'منتهية':'انتهت')+'</p></div><button class="btn small" onclick="attendanceReport(\''+x.id+'\')">التقرير</button><button class="btn danger small" onclick="deleteAdminAttendanceSession(\''+x.id+'\')">حذف</button></div>';
     }).join('')||'<div class="empty">لا توجد جلسات حضور حتى الآن.</div>')+'</div>');
   }catch(e){toast(authError(e))}
 };
