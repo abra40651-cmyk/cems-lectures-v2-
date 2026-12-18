@@ -452,7 +452,7 @@ window.showAttendanceSessions=async function(){
     });
     page('<div class="crumb"><button onclick="renderHome()">الرئيسية</button> / تقارير الحضور</div><div class="section-head"><h2>جلسات الحضور</h2><span class="file-tag">'+rows.length+' جلسة</span></div><div class="list">'+(rows.map(function(x){
       const when=x.data.startedAt?.toDate?.()||x.data.createdAt?.toDate?.();
-      return '<div class="list-item"><div class="grow"><b>'+esc(x.name)+'</b><p>'+esc(x.department)+' · '+yearName(String(x.data.year))+' · '+esc(x.semester)+' · '+(when?when.toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'')+' · '+(x.data.status==='active'?'نشطة':x.data.status==='ended'?'منتهية':'انتهت')+'</p></div><button class="btn small" onclick="attendanceReport(\\''+x.id+'\\')">التقرير</button></div>';
+      return '<div class="list-item"><div class="grow"><b>'+esc(x.name)+'</b><p>'+esc(x.department)+' · '+yearName(String(x.data.year))+' · '+esc(x.semester)+' · '+(when?when.toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'')+' · '+(x.data.status==='active'?'نشطة':x.data.status==='ended'?'منتهية':'انتهت')+'</p></div><button class="btn small" onclick="attendanceReport(\''+x.id+'\')">التقرير</button></div>';
     }).join('')||'<div class="empty">لا توجد جلسات حضور حتى الآن.</div>')+'</div>');
   }catch(e){toast(authError(e))}
 };
