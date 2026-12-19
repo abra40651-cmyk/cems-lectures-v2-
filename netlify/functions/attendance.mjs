@@ -202,6 +202,54 @@ async function handleDelete(user, body) {
   await sessionRef.delete();
   return json({ ok: true, deletedRecords: recordsSnap.size });
 }
+async function handleDeleteGroup(user, body) {
+  if (!user.owner && user.role !== 'admin' && user.role !== 'doctor') {
+    throw Object.assign(new Error('ما عندك صلاحية لحذف مجموعة الجلسات.'), { status: 403 });
+  }
+  const subjectId = String(body.subjectId || ''), doctorUid = String(body.doctorUid || '');
+  const departmentId = String(body.departmentId || ''), year = String(body.year || ''), semesterId = String(body.semesterId || '');
+  if (!subjectId || !doctorUid || !departmentId || !['1','2'].includes(year) || !semesterId) return fail('بيانات مجموعة الجلسات غير مكتملة.');
+  if (user.role === 'doctor' && doctorUid !== user.uid) throw Object.assign(new Error('يمكنك حذف جلساتك أنت فقط.'), { status: 403 });
+  const allSessions = await db().collection(SESSION_COLLECTION).get();
+  const matching = allSessions.docs.filter(doc => {
+    const x = doc.data();
+    return x.subjectId === subjectId && x.doctorUid === doctorUid &&
+      x.departmentId === departmentId && String(x.year) === year && x.semesterId === semesterId;
+  });
+  if (!matching.length) return json({ ok: true, deletedSessions: 0, deletedRecords: 0 });
+  const ids = new Set(matching.map(doc => doc.id));
+  const allRecords = await db().collection(RECORD_COLLECTION).get();
+  const records = allRecords.docs.filter(doc => ids.has(String(doc.data().sessionId || '')));
+  for (let i = 0; i < records.length; i += 450) {
+    const batch = db().batch();
+    records.slice(i, i + 450).forEach(doc => batch.delete(doc.ref));
+    await batch.commit();
+  }
+  for (let i = 0; i < matching.length; i += 450) {
+    const batch = db().batch();
+    matching.slice(i, i + 450).forEach(doc => batch.delete(doc.ref));
+    await batch.commit();
+  }
+  return json({ ok: true, deletedSessions: matching.length, deletedRecords: records.length });
+}
+async function handleDeleteAll(user) {
+  if (!user.owner && user.role !== 'admin') throw Object.assign(new Error('حذف سجل الحضور بالكامل متاح للمالك والإدارة فقط.'), { status: 403 });
+  const [recordsSnap, sessionsSnap] = await Promise.all([
+    db().collection(RECORD_COLLECTION).get(),
+    db().collection(SESSION_COLLECTION).get()
+  ]);
+  for (let i = 0; i < recordsSnap.docs.length; i += 450) {
+    const batch = db().batch();
+    recordsSnap.docs.slice(i, i + 450).forEach(doc => batch.delete(doc.ref));
+    await batch.commit();
+  }
+  for (let i = 0; i < sessionsSnap.docs.length; i += 450) {
+    const batch = db().batch();
+    sessionsSnap.docs.slice(i, i + 450).forEach(doc => batch.delete(doc.ref));
+    await batch.commit();
+  }
+  return json({ ok: true, deletedSessions: sessionsSnap.size, deletedRecords: recordsSnap.size });
+}
 async function handleDeleteAccount(user, body) {
   if (!user.owner && user.role !== 'admin') throw Object.assign(new Error('حذف الحسابات متاح للمالك والإدارة فقط.'), { status: 403 });
   const uid = String(body.uid || '');
@@ -333,6 +381,8 @@ export default async request => {
       case 'rotate': return await handleRotate(user, body);
       case 'end': return await handleEnd(user, body);
       case 'delete': return await handleDelete(user, body);
+      case 'deleteAll': return await handleDeleteAll(user);
+      case 'deleteGroup': return await handleDeleteGroup(user, body);
       case 'deleteAccount': return await handleDeleteAccount(user, body);
       case 'scan': return await handleScan(user, body);
       case 'report': return await handleReport(user, body);

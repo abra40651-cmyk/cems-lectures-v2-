@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - qr-attendance-preparation
+      - release/attendance-ai-doctor-scope
   pull_request:
     branches:
       - main
@@ -20,6 +21,7 @@ jobs:
         run: |
           node --check netlify/functions/attendance.mjs
           node --check netlify/functions/lecture-files.mjs
+          node --check netlify/functions/lecture-ai.mjs
       - name: Check inline browser JavaScript
         run: |
           python3 - <<'PY'

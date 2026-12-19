@@ -167,7 +167,7 @@ function activeScope(){if(isLeader())return leaderScope();const base=current.sem
 async function getDepartments(){const s=await db.collection('cems_v2_departments').orderBy('name').get();return s.docs.map(d=>({id:d.id,...d.data()}))}async function getYears(deptId){const s=await db.collection('cems_v2_years').where('departmentId','==',deptId).get();return s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>Number(a.year)-Number(b.year))}async function renderHome(){if(!me||!profile)return;$('#roleCaption').textContent=isOwner()?'لوحة المالك':isLeader()?'لوحة الليدر':'مساحتك الدراسية';if(isOwner())return renderOwner();if(isLeader())return renderLeader();return renderStudent()}
 function hero(title,subtitle,meta=''){return `<section class="hero"><h1>${title}</h1><p>${subtitle}</p>${meta?`<div class="chips">${meta}</div>`:''}</section>`}
 async function renderStudent(){if(!profile.departmentId||!profile.year){const deps=await getDepartments();page(hero('أهلاً بيك 👋','اختار تخصصك وسنتك عشان نجهز صفحتك الدراسية.')+`<section class="card" style="margin-top:15px"><h3>إعداد صفحتك الدراسية</h3><form id="studentSetup"><div class="field"><label>التخصص</label><select id="studentDept" required><option value="">اختار التخصص</option>${deps.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div><div class="field"><label>السنة الدراسية</label><select id="studentYear" required><option value="">اختار السنة</option><option value="1">السنة الأولى</option><option value="2">السنة الثانية</option></select></div><button class="btn" style="width:100%">حفظ والدخول لصفحتي</button></form></section>`);$('#studentSetup').onsubmit=async e=>{e.preventDefault();const b=e.submitter;busy(b,true);try{await db.collection('cems_v2_users').doc(me.uid).update({departmentId:$('#studentDept').value,year:$('#studentYear').value});profile={...profile,departmentId:$('#studentDept').value,year:$('#studentYear').value};renderStudent()}catch(x){toast(authError(x))}finally{busy(b,false)}};return}
-const deps=await getDepartments(),dep=deps.find(d=>d.id===profile.departmentId);if(!dep){page(hero('تخصصك غير متاح','قد يكون التخصص اتشال. اختار تخصص تاني من الإعدادات.')+`<p class="muted">راجع الإدارة لتحديث بيانات تخصصك وسنتك.</p>`);return}const sems=await db.collection('cems_v2_semesters').where('departmentId','==',profile.departmentId).where('year','==',String(profile.year)).get();const semesters=sems.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));page(hero('مساحتك الدراسية','كل محاضرات تخصصك وسنتك في مكان واحد.',`<span class="chip">${esc(dep.name)}</span><span class="chip">${yearName(profile.year)}</span>`)+`<div class="section-head"><h2>الفصول الدراسية</h2></div><div class="grid">${semesters.map(s=>`<button class="card tile" onclick="openSemester('${s.id}')"><div class="tile-icon">▤</div><h3>${esc(s.name)}</h3><p>افتح الفصل وشوف مواده ومحاضراته</p></button>`).join('')||'<div class="card empty"><b>ما في فصول مضافة حالياً</b>الليدر حيضيف الفصول قريباً.</div>'}</div>`)}
+const deps=await getDepartments(),dep=deps.find(d=>d.id===profile.departmentId);if(!dep){page(hero('تخصصك غير متاح','قد يكون التخصص اتشال. اختار تخصص تاني من الإعدادات.')+`<p class="muted">راجع الإدارة لتحديث بيانات تخصصك وسنتك.</p>`);return}const sems=await db.collection('cems_v2_semesters').where('departmentId','==',profile.departmentId).where('year','==',String(profile.year)).get();const semesters=sems.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));page(hero('مساحتك الدراسية','كل محاضرات تخصصك وسنتك في مكان واحد.',`<span class="chip">${esc(dep.name)}</span><span class="chip">${yearName(profile.year)}</span>`)+`<div class="section-head"><h2>الفصول الدراسية</h2><button class="btn secondary small" onclick="askGeneralAI()">الذكاء الاصطناعي</button></div><div class="grid">${semesters.map(s=>`<button class="card tile" onclick="openSemester('${s.id}')"><div class="tile-icon">▤</div><h3>${esc(s.name)}</h3><p>افتح الفصل وشوف مواده ومحاضراته</p></button>`).join('')||'<div class="card empty"><b>ما في فصول مضافة حالياً</b>الليدر حيضيف الفصول قريباً.</div>'}</div>`)}
 async function openSemester(id){const s=await db.collection('cems_v2_semesters').doc(id).get();if(!s.exists)return toast('الفصل غير موجود');current.semester={id,...s.data()};const q=await db.collection('cems_v2_subjects').where('semesterId','==',id).get();const subjects=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));page(`<div class="crumb"><button onclick="renderStudent()">صفحتي</button> / ${esc(current.semester.name)}</div><div class="section-head"><h2>${esc(current.semester.name)}</h2></div><div class="grid">${subjects.map(s=>`<button class="card tile" onclick="openSubject('${s.id}')"><div class="tile-icon">▣</div><h3>${esc(s.name)}</h3><p>${esc(s.description||'افتح المادة لعرض المحاضرات')}</p></button>`).join('')||'<div class="card empty"><b>لا توجد مواد بعد</b>الليدر لم يضف مواد لهذا الفصل.</div>'}</div>`)}
 const FILE_API='/.netlify/functions/lecture-files';
 const LEGACY_SITE='https://merry-heliotrope-0f5e89.netlify.app';
@@ -196,6 +196,18 @@ window.studyWithAI=async(id,mode,btn)=>{
   }finally{busy(btn,false)}
 };
 
+window.askGeneralAI=async function(){
+  modal('<h3>المساعد الدراسي الذكي</h3><form id="generalAiForm"><div class="field"><label>اكتب سؤالك الدراسي</label><textarea id="generalAiQuestion" rows="4" maxlength="5000" required placeholder="اسأل عن أي موضوع دراسي..."></textarea></div><button class="btn" style="width:100%">إرسال السؤال</button></form>');
+  $('#generalAiForm').onsubmit=async function(e){
+    e.preventDefault();const question=$('#generalAiQuestion').value.trim();if(!question)return;
+    const b=e.submitter;busy(b,true,'جاري التفكير');modal('<div class="loading"><span class="spinner"></span><b>المساعد بجهز الإجابة...</b></div>');
+    try{
+      const token=await me.getIdToken(true),res=await fetch(AI_API,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({mode:'chat',question})});
+      const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'تعذر تنفيذ السؤال');
+      modal('<div class="row between"><h3>إجابة المساعد الدراسي</h3><button class="btn ghost small" onclick="closeModal()">إغلاق</button></div><div style="white-space:pre-wrap;line-height:2;color:#e6eeff;margin-top:12px">'+esc(data.answer)+'</div><p class="muted" style="font-size:12px">المتبقي اليوم: '+Number(data.remaining??0)+' من 10 عمليات</p><button class="btn" style="width:100%" onclick="askGeneralAI()">سؤال جديد</button>');
+    }catch(error){modal('<h3>تعذر إكمال السؤال</h3><p class="notice">'+esc(error.message||'حدث خطأ')+'</p><button class="btn" onclick="askGeneralAI()">حاول مرة تانية</button>')}
+  };
+};
 window.downloadLecture=async id=>{
   try{
     toast('جاري تجهيز رابط التنزيل...');
@@ -232,9 +244,9 @@ window.manageSemester=async id=>{const s=await db.collection('cems_v2_semesters'
 window.addSubject=()=>{modal(`<h3>إضافة مادة</h3><form id="subForm"><div class="field"><label>اسم المادة</label><input id="subName" required></div><div class="field"><label>وصف مختصر (اختياري)</label><textarea id="subDesc"></textarea></div><button class="btn" style="width:100%">إضافة</button></form>`);$('#subForm').onsubmit=async e=>{e.preventDefault();try{const q=await db.collection('cems_v2_subjects').where('semesterId','==',current.semester.id).get();await db.collection('cems_v2_subjects').add({...activeScope(),semesterId:current.semester.id,name:$('#subName').value.trim(),description:$('#subDesc').value.trim(),order:q.size,createdAt:firebase.firestore.FieldValue.serverTimestamp()});closeModal();if(isOwner()||isAdmin())ownerManageSemester(current.semester.id,current.semester.departmentId,current.semester.year);else manageSemester(current.semester.id);toast('تمت إضافة المادة')}catch(x){toast(authError(x))}}};
 window.editSubject=async id=>{const r=db.collection('cems_v2_subjects').doc(id),s=await r.get();modal(`<h3>تعديل المادة</h3><form id="editSub"><div class="field"><label>اسم المادة</label><input id="subEditName" value="${esc(s.data().name)}" required></div><div class="field"><label>الوصف</label><textarea id="subEditDesc">${esc(s.data().description||'')}</textarea></div><button class="btn" style="width:100%">حفظ</button></form>`);$('#editSub').onsubmit=async e=>{e.preventDefault();try{await r.update({name:$('#subEditName').value.trim(),description:$('#subEditDesc').value.trim()});closeModal();if(isOwner())ownerManageSemester(current.semester.id,current.semester.departmentId,current.semester.year);else manageSemester(current.semester.id);toast('تم التعديل')}catch(x){toast(authError(x))}}};
 window.deleteSubject=async id=>{if(!confirm('حذف المادة؟'))return;try{await db.collection('cems_v2_subjects').doc(id).delete();toast('تم حذف المادة');if(isOwner())ownerManageSemester(current.semester.id,current.semester.departmentId,current.semester.year);else manageSemester(current.semester.id)}catch(e){toast(authError(e))}};
-window.manageSubject=async id=>{const s=await db.collection('cems_v2_subjects').doc(id).get();current.subject={id,...s.data()};const ownerBack=(isOwner()||isAdmin())?'renderOwner()':'renderLeader()';const semesterBack=(isOwner()||isAdmin())?`ownerManageSemester('${current.semester.id}','${current.semester.departmentId}','${current.semester.year}')`:`manageSemester('${current.semester.id}')`;const q=await db.collection('cems_v2_lectures').where('subjectId','==',id).where('departmentId','==',current.subject.departmentId).where('year','==',String(current.subject.year)).get(),ls=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));page(`<div class="crumb"><button onclick="${ownerBack}">${isOwner()?'لوحة المالك':'لوحة الليدر'}</button> / <button onclick="${semesterBack}">${esc(current.semester.name)}</button> / ${esc(current.subject.name)}</div><div class="section-head"><h2>${esc(current.subject.name)}</h2><button class="btn small" onclick="addLecture()">＋ رفع محاضرة</button></div><div class="notice">الملفات المدعومة: PDF، الصور، Word، PowerPoint. الحد الأقصى 20MB للملف.</div><div class="list">${ls.map((l,i)=>`<div class="list-item"><div class="tile-icon">${fileIcon(l.fileName)}</div><div class="grow"><b>${esc(l.title)}</b><p>${esc(l.fileName)} · ترتيب ${i+1}</p></div><div class="actions"><button class="btn ghost small" onclick="moveLecture('${l.id}',-1)">↑</button><button class="btn ghost small" onclick="moveLecture('${l.id}',1)">↓</button><button class="btn ghost small" onclick="editLecture('${l.id}')">تعديل</button><button class="btn danger small" onclick="deleteLecture('${l.id}')">حذف</button></div></div>`).join('')||'<div class="empty">ما في محاضرات في المادة دي.</div>'}</div>`)};
-window.addLecture=()=>{modal(`<h3>رفع محاضرة جديدة</h3><form id="lectureForm"><div class="field"><label>عنوان المحاضرة</label><input id="lectureTitle" required placeholder="محاضرة 1 - مقدمة"></div><div class="field"><label>وصف (اختياري)</label><textarea id="lectureDesc"></textarea></div><div class="field"><label>اختار الملف من جهازك</label><input id="lectureFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx" required><small id="selectedFileInfo" class="muted">PDF أو صورة أو Word أو PowerPoint · الحد الأقصى 20MB</small></div><div id="uploadProgress" class="hidden" style="margin:14px 0"><div class="row between"><small id="uploadProgressText" class="muted">جاري تجهيز الرفع...</small><small class="muted">20MB كحد أقصى</small></div><div style="height:9px;background:#09152b;border:1px solid #30466e;border-radius:99px;overflow:hidden;margin-top:8px"><div id="uploadProgressBar" style="height:100%;width:0;background:linear-gradient(90deg,#568cff,#42d9ed);border-radius:99px;transition:width .2s"></div></div></div><button class="btn" style="width:100%">رفع المحاضرة</button></form>`);$('#lectureFile').onchange=()=>{const f=$('#lectureFile').files[0];$('#selectedFileInfo').textContent=f?f.name+' · '+(f.size/1024/1024).toFixed(2)+'MB':'PDF أو صورة أو Word أو PowerPoint · الحد الأقصى 20MB'};$('#lectureForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter,f=$('#lectureFile').files[0];if(!f)return;if(f.size>20*1024*1024)return toast('الملف أكبر من 20MB');busy(b,true,'جاري الرفع');try{const q=await db.collection('cems_v2_lectures').where('subjectId','==',current.subject.id).where('departmentId','==',activeScope().departmentId).where('year','==',activeScope().year).get(),id=db.collection('cems_v2_lectures').doc().id;const fileKey=await uploadLectureFile(f,{departmentId:activeScope().departmentId,year:activeScope().year,subjectId:current.subject.id},id);await db.collection('cems_v2_lectures').doc(id).set({...activeScope(),subjectId:current.subject.id,semesterId:current.semester.id,title:$('#lectureTitle').value.trim(),description:$('#lectureDesc').value.trim(),fileName:f.name,storagePath:fileKey,storageBackend:'v2',mimeType:f.type||'',size:f.size,order:q.size,createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),uploadedBy:me.uid});await notifyStudents('محاضرة جديدة',`تمت إضافة ${$('#lectureTitle').value.trim()} في مادة ${current.subject.name}`,activeScope().departmentId,activeScope().year);closeModal();toast('تم رفع المحاضرة');manageSubject(current.subject.id)}catch(x){toast(authError(x))}finally{busy(b,false)}}};
-window.editLecture=async id=>{const r=db.collection('cems_v2_lectures').doc(id),s=await r.get(),l=s.data();modal(`<h3>تعديل المحاضرة</h3><form id="editLectureForm"><div class="field"><label>العنوان</label><input id="editLectureTitle" required value="${esc(l.title)}"></div><div class="field"><label>الوصف</label><textarea id="editLectureDesc">${esc(l.description||'')}</textarea></div><div class="field"><label>استبدال الملف (اختياري)</label><input id="editLectureFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx"><small id="selectedFileInfo" class="muted">اتركه فارغاً للاحتفاظ بالملف الحالي · الحد الأقصى 20MB</small></div><div id="uploadProgress" class="hidden" style="margin:14px 0"><div class="row between"><small id="uploadProgressText" class="muted">جاري تجهيز الرفع...</small></div><div style="height:9px;background:#09152b;border:1px solid #30466e;border-radius:99px;overflow:hidden;margin-top:8px"><div id="uploadProgressBar" style="height:100%;width:0;background:linear-gradient(90deg,#568cff,#42d9ed);border-radius:99px;transition:width .2s"></div></div></div><button class="btn" style="width:100%">حفظ التعديلات</button></form>`);$('#editLectureFile').onchange=()=>{const f=$('#editLectureFile').files[0];$('#selectedFileInfo').textContent=f?f.name+' · '+(f.size/1024/1024).toFixed(2)+'MB':'اتركه فارغاً للاحتفاظ بالملف الحالي · الحد الأقصى 20MB'};$('#editLectureForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter;busy(b,true);try{const f=$('#editLectureFile').files[0],data={title:$('#editLectureTitle').value.trim(),description:$('#editLectureDesc').value.trim(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()};if(f){if(f.size>20*1024*1024)throw new Error('الملف أكبر من 20MB');const path=`cems_v2_lectures/${activeScope().departmentId}/${activeScope().year}/${l.subjectId}/${id}/${f.name.replace(/[\\/#?]/g,'_')}`;const fileKey=await uploadLectureFile(f,{departmentId:activeScope().departmentId,year:activeScope().year,subjectId:l.subjectId},id);data.storagePath=fileKey;data.storageBackend='v2';data.fileName=f.name;data.mimeType=f.type||'';data.size=f.size}await r.update(data);if(f&&l.storagePath&&l.storagePath!==data.storagePath)await deleteLectureFile(l.storagePath,l.storageBackend).catch(()=>{});await notifyStudents('تحديث محاضرة',`تم تعديل ${data.title} في مادة ${current.subject.name}`,activeScope().departmentId,activeScope().year);closeModal();toast('تم التعديل');manageSubject(current.subject.id)}catch(x){toast(authError(x))}finally{busy(b,false)}}};
+window.manageSubject=async id=>{const s=await db.collection('cems_v2_subjects').doc(id).get();current.subject={id,...s.data()};const ownerBack=(isOwner()||isAdmin())?'renderOwner()':isDoctor()?'renderDoctor(true)':'renderLeader()';const semesterBack=(isOwner()||isAdmin())?`ownerManageSemester('${current.semester.id}','${current.semester.departmentId}','${current.semester.year}')`:isDoctor()?'renderDoctor(true)':`manageSemester('${current.semester.id}')`;const q=await db.collection('cems_v2_lectures').where('subjectId','==',id).where('departmentId','==',current.subject.departmentId).where('year','==',String(current.subject.year)).get(),ls=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));page(`<div class="crumb"><button onclick="${ownerBack}">${isOwner()?'لوحة المالك':isDoctor()?'مساحة الدكتور':'لوحة الليدر'}</button> / <button onclick="${semesterBack}">${esc(current.semester.name)}</button> / ${esc(current.subject.name)}</div><div class="section-head"><h2>${esc(current.subject.name)}</h2><button class="btn small" onclick="addLecture()">＋ رفع محاضرة</button></div><div class="notice">الملفات المدعومة: PDF، الصور، Word، PowerPoint. الحد الأقصى 20MB للملف.</div><div class="list">${ls.map((l,i)=>`<div class="list-item"><div class="tile-icon">${fileIcon(l.fileName)}</div><div class="grow"><b>${esc(l.title)}</b><p>${esc(l.fileName)} · ترتيب ${i+1}</p></div><div class="actions"><button class="btn ghost small" onclick="moveLecture('${l.id}',-1)">↑</button><button class="btn ghost small" onclick="moveLecture('${l.id}',1)">↓</button><button class="btn ghost small" onclick="editLecture('${l.id}')">تعديل</button><button class="btn danger small" onclick="deleteLecture('${l.id}')">حذف</button></div></div>`).join('')||'<div class="empty">ما في محاضرات في المادة دي.</div>'}</div>`)};
+window.addLecture=()=>{modal(`<h3>رفع محاضرة جديدة</h3><form id="lectureForm"><div class="field"><label>عنوان المحاضرة</label><input id="lectureTitle" required placeholder="محاضرة 1 - مقدمة"></div><div class="field"><label>وصف (اختياري)</label><textarea id="lectureDesc"></textarea></div><div class="field"><label>اختار الملف من جهازك</label><input id="lectureFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx" required><small id="selectedFileInfo" class="muted">PDF أو صورة أو Word أو PowerPoint · الحد الأقصى 20MB</small></div><div id="uploadProgress" class="hidden" style="margin:14px 0"><div class="row between"><small id="uploadProgressText" class="muted">جاري تجهيز الرفع...</small><small class="muted">20MB كحد أقصى</small></div><div style="height:9px;background:#09152b;border:1px solid #30466e;border-radius:99px;overflow:hidden;margin-top:8px"><div id="uploadProgressBar" style="height:100%;width:0;background:linear-gradient(90deg,#568cff,#42d9ed);border-radius:99px;transition:width .2s"></div></div></div><button class="btn" style="width:100%">رفع المحاضرة</button></form>`);$('#lectureFile').onchange=()=>{const f=$('#lectureFile').files[0];$('#selectedFileInfo').textContent=f?f.name+' · '+(f.size/1024/1024).toFixed(2)+'MB':'PDF أو صورة أو Word أو PowerPoint · الحد الأقصى 20MB'};$('#lectureForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter,f=$('#lectureFile').files[0];if(!f)return;if(f.size>20*1024*1024)return toast('الملف أكبر من 20MB');busy(b,true,'جاري الرفع');try{const q=await db.collection('cems_v2_lectures').where('subjectId','==',current.subject.id).where('departmentId','==',activeScope().departmentId).where('year','==',activeScope().year).get(),id=db.collection('cems_v2_lectures').doc().id;const fileKey=await uploadLectureFile(f,{departmentId:activeScope().departmentId,year:activeScope().year,subjectId:current.subject.id},id);await db.collection('cems_v2_lectures').doc(id).set({...activeScope(),subjectId:current.subject.id,semesterId:current.semester.id,title:$('#lectureTitle').value.trim(),description:$('#lectureDesc').value.trim(),fileName:f.name,storagePath:fileKey,storageBackend:'v2',mimeType:f.type||'',size:f.size,order:q.size,createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),uploadedBy:me.uid});if(!isDoctor())await notifyStudents('محاضرة جديدة',`تمت إضافة ${$('#lectureTitle').value.trim()} في مادة ${current.subject.name}`,activeScope().departmentId,activeScope().year);closeModal();toast('تم رفع المحاضرة');manageSubject(current.subject.id)}catch(x){toast(authError(x))}finally{busy(b,false)}}};
+window.editLecture=async id=>{const r=db.collection('cems_v2_lectures').doc(id),s=await r.get(),l=s.data();modal(`<h3>تعديل المحاضرة</h3><form id="editLectureForm"><div class="field"><label>العنوان</label><input id="editLectureTitle" required value="${esc(l.title)}"></div><div class="field"><label>الوصف</label><textarea id="editLectureDesc">${esc(l.description||'')}</textarea></div><div class="field"><label>استبدال الملف (اختياري)</label><input id="editLectureFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx"><small id="selectedFileInfo" class="muted">اتركه فارغاً للاحتفاظ بالملف الحالي · الحد الأقصى 20MB</small></div><div id="uploadProgress" class="hidden" style="margin:14px 0"><div class="row between"><small id="uploadProgressText" class="muted">جاري تجهيز الرفع...</small></div><div style="height:9px;background:#09152b;border:1px solid #30466e;border-radius:99px;overflow:hidden;margin-top:8px"><div id="uploadProgressBar" style="height:100%;width:0;background:linear-gradient(90deg,#568cff,#42d9ed);border-radius:99px;transition:width .2s"></div></div></div><button class="btn" style="width:100%">حفظ التعديلات</button></form>`);$('#editLectureFile').onchange=()=>{const f=$('#editLectureFile').files[0];$('#selectedFileInfo').textContent=f?f.name+' · '+(f.size/1024/1024).toFixed(2)+'MB':'اتركه فارغاً للاحتفاظ بالملف الحالي · الحد الأقصى 20MB'};$('#editLectureForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter;busy(b,true);try{const f=$('#editLectureFile').files[0],data={title:$('#editLectureTitle').value.trim(),description:$('#editLectureDesc').value.trim(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()};if(f){if(f.size>20*1024*1024)throw new Error('الملف أكبر من 20MB');const path=`cems_v2_lectures/${activeScope().departmentId}/${activeScope().year}/${l.subjectId}/${id}/${f.name.replace(/[\\/#?]/g,'_')}`;const fileKey=await uploadLectureFile(f,{departmentId:activeScope().departmentId,year:activeScope().year,subjectId:l.subjectId},id);data.storagePath=fileKey;data.storageBackend='v2';data.fileName=f.name;data.mimeType=f.type||'';data.size=f.size}await r.update(data);if(f&&l.storagePath&&l.storagePath!==data.storagePath)await deleteLectureFile(l.storagePath,l.storageBackend).catch(()=>{});if(!isDoctor())await notifyStudents('تحديث محاضرة',`تم تعديل ${data.title} في مادة ${current.subject.name}`,activeScope().departmentId,activeScope().year);closeModal();toast('تم التعديل');manageSubject(current.subject.id)}catch(x){toast(authError(x))}finally{busy(b,false)}}};
 window.deleteLecture=async id=>{if(!confirm('متأكد داير تحذف المحاضرة؟'))return;try{const r=db.collection('cems_v2_lectures').doc(id),s=await r.get();if(s.exists&&s.data().storagePath)await deleteLectureFile(s.data().storagePath,s.data().storageBackend).catch(()=>{});await r.delete();toast('تم حذف المحاضرة');manageSubject(current.subject.id)}catch(e){toast(authError(e))}};
 window.moveLecture=async(id,dir)=>{try{const q=await db.collection('cems_v2_lectures').where('subjectId','==',current.subject.id).where('departmentId','==',current.subject.departmentId).where('year','==',String(current.subject.year)).get(),a=q.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(x.order||0)-(y.order||0)),i=a.findIndex(x=>x.id===id),j=i+dir;if(j<0||j>=a.length)return;const batch=db.batch();batch.update(db.collection('cems_v2_lectures').doc(a[i].id),{order:a[j].order??j});batch.update(db.collection('cems_v2_lectures').doc(a[j].id),{order:a[i].order??i});await batch.commit();manageSubject(current.subject.id)}catch(e){toast(authError(e))}};
 async function notifyStudents(title,body,deptId=profile.departmentId,year=String(profile.year)){const users=await db.collection('cems_v2_users').where('departmentId','==',deptId).where('year','==',String(year)).where('role','==','student').get(),targets=users.docs.filter(u=>u.data().status!=='disabled');for(let i=0;i<targets.length;i+=450){const batch=db.batch();targets.slice(i,i+450).forEach(u=>{const r=db.collection('cems_v2_notifications').doc();batch.set(r,{uid:u.id,title,body,createdAt:firebase.firestore.FieldValue.serverTimestamp(),read:false})});await batch.commit()}}
@@ -374,15 +386,27 @@ renderDoctor=async function(skipHistory=false){
   try{
     const snap=await db.collection('cems_v2_doctorAssignments').where('doctorUid','==',me.uid).get();
     const assignments=snap.docs.map(function(d){return Object.assign({id:d.id},d.data())}).filter(function(a){return a.active===true});
-    const [sessions,departments,subjects,semesters]=await Promise.all([db.collection('cems_v2_attendanceSessions').where('doctorUid','==',me.uid).get(),getDepartments(),db.collection('cems_v2_subjects').get(),db.collection('cems_v2_semesters').get()]);
-    const allSessions=sessions.docs.map(function(d){return Object.assign({id:d.id},d.data())}).sort(function(a,b){return (a.startedAt?.toMillis?.()||a.createdAt?.toMillis?.()||0)-(b.startedAt?.toMillis?.()||b.createdAt?.toMillis?.()||0)});
-    const sessionTime=function(s){const t=s.startedAt?.toDate?.()||s.createdAt?.toDate?.();return t?t.toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'الوقت غير متوفر'};
-    const sessionGroups={};
-    allSessions.forEach(function(s){const key=[s.subjectId||'unknown',s.departmentId||'',String(s.year||''),s.semesterId||''].join('_');if(!sessionGroups[key])sessionGroups[key]=[];sessionGroups[key].push(s)});
-    const sessionHistory=Object.keys(sessionGroups).map(function(key){const items=sessionGroups[key].slice().sort(function(a,b){return (a.startedAt?.toMillis?.()||a.createdAt?.toMillis?.()||0)-(b.startedAt?.toMillis?.()||b.createdAt?.toMillis?.()||0)}),sub=subjects.docs.find(function(d){return d.id===items[0].subjectId}),dep=departments.find(function(d){return d.id===items[0].departmentId}),sem=semesters.docs.find(function(d){return d.id===items[0].semesterId});return {time:items[items.length-1].startedAt?.toMillis?.()||items[items.length-1].createdAt?.toMillis?.()||0,html:'<section class="card" style="margin-bottom:12px"><div class="section-head"><div><b>'+esc(sub?.data().name||items[0].subjectId||'محاضرة')+'</b><p class="muted">'+esc(dep?.name||'')+' · '+yearName(String(items[0].year))+' · '+esc(sem?.data().name||'الفصل الدراسي')+' · '+items.length+' جلسة محفوظة</p></div></div><div class="list">'+items.slice().reverse().map(function(s,index){const active=s.status==='active';const number=items.length-index;const status=active?'مفتوحة':s.status==='ended'?'منتهية':'مغلقة';const ended=s.endedAt?.toDate?.();return '<div class="list-item"><div class="grow"><b>الجلسة '+number+'</b><p>بدأت: '+sessionTime(s)+(ended?' · انتهت: '+ended.toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'')+' · '+status+'</p></div>'+(active?'<button class="btn small" onclick="showDoctorSession(\''+s.id+'\')">فتح QR</button>':'')+'<button class="btn ghost small" onclick="attendanceReport(\''+s.id+'\')">التقرير</button><button class="btn danger small" onclick="deleteDoctorSession(\''+s.id+'\')">حذف</button></div>'}).join('')+'</div></section>'}}).sort(function(a,b){return b.time-a.time}).map(function(x){return x.html}).join('');
+    const [sessions,departments,subjects,semesters]=await Promise.all([
+      db.collection('cems_v2_attendanceSessions').where('doctorUid','==',me.uid).get(),
+      getDepartments(),db.collection('cems_v2_subjects').get(),db.collection('cems_v2_semesters').get()
+    ]);
+    const allSessions=sessions.docs.map(function(d){return Object.assign({id:d.id},d.data())});
+    const stamp=function(x){return x.startedAt?.toMillis?.()||x.createdAt?.toMillis?.()||0};
+    const sessionTime=function(x){const t=x.startedAt?.toDate?.()||x.createdAt?.toDate?.();return t?t.toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'الوقت غير متوفر'};
+    const groups={};
+    allSessions.forEach(function(x){const key=[x.subjectId||'unknown',x.departmentId||'',String(x.year||''),x.semesterId||'',x.doctorUid||''].join('|');(groups[key]||(groups[key]=[])).push(x)});
+    const history=Object.keys(groups).map(function(key){
+      const items=groups[key].sort(function(a,b){return stamp(b)-stamp(a)}),first=items[0];
+      const sub=subjects.docs.find(function(d){return d.id===first.subjectId}),dep=departments.find(function(d){return d.id===first.departmentId}),sem=semesters.docs.find(function(d){return d.id===first.semesterId});
+      const rows=items.map(function(x){
+        const active=x.status==='active',status=active?'مفتوحة':x.status==='ended'?'منتهية':'مغلقة';
+        return '<div class="list-item" style="padding:7px 9px;margin:5px 0;gap:7px"><div class="grow"><b style="font-size:13px">جلسة · '+sessionTime(x)+'</b><p class="muted" style="font-size:11px;margin:2px 0">'+status+'</p></div>'+(active?'<button class="btn small" onclick="showDoctorSession(\''+x.id+'\')">QR</button>':'')+'<button class="btn ghost small" onclick="attendanceReport(\''+x.id+'\')">التقرير</button><button class="btn danger small" onclick="deleteDoctorSession(\''+x.id+'\')">حذف</button></div>';
+      }).join('');
+      return {last:stamp(items[0]),html:'<details style="border:1px solid var(--line);border-radius:13px;padding:9px 11px;margin:7px 0;background:var(--card)"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>'+esc(sub?.data().name||first.subjectName||'مادة')+'</b><small class="muted" style="display:block;margin-top:3px">'+esc(dep?.name||first.departmentName||'')+' · '+yearName(String(first.year))+' · '+esc(sem?.data().name||first.semesterName||'')+'</small><small class="muted">الدكتور: '+esc(first.doctorName||profile.name||me.email)+'</small></span><span class="file-tag">'+items.length+' جلسة</span><button class="btn danger small" onclick="deleteAttendanceGroup(\''+first.subjectId+'\',\''+first.doctorUid+'\',\''+first.departmentId+'\',\''+String(first.year)+'\',\''+first.semesterId+'\')">حذف المجموعة</button></summary><div style="margin-top:8px">'+rows+'</div></details>'};
+    }).sort(function(a,b){return b.last-a.last}).map(function(x){return x.html}).join('');
     page(hero('مساحة الدكتور','المواد المسندة ليك وجلسات تسجيل الحضور.', '<span class="chip">'+esc(profile.name||me.email)+'</span><span class="chip">'+assignments.length+' مادة مسندة</span>')+
       '<div class="section-head"><h2>المواد المسندة ليك</h2></div><div class="list">'+(assignments.map(function(a){const dep=departments.find(function(d){return d.id===a.departmentId});const sub=subjects.docs.find(function(d){return d.id===a.subjectId});return '<div class="list-item"><div class="tile-icon">▣</div><div class="grow"><b>'+esc(sub?.data().name||'مادة')+'</b><p>'+esc(dep?.name||'تخصص')+' · '+yearName(String(a.year))+'</p></div><div class="actions"><button class="btn secondary small" onclick="openDoctorLectures(\''+a.id+'\')">المحاضرات</button><button class="btn small" onclick="startDoctorAttendance(\''+a.id+'\')">بدء جلسة جديدة</button></div></div>'}).join('')||'<div class="empty">ما عندك مواد مسندة حالياً. راجع الإدارة.</div>')+'</div>'+
-      '<div class="section-head"><h2>سجل جلسات الحضور</h2><span class="file-tag">'+allSessions.length+' جلسة</span></div>'+(sessionHistory||'<div class="empty">ما في جلسات حضور محفوظة لحدي هسي.</div>'),false,skipHistory);
+      '<div class="section-head"><h2>سجل جلسات الحضور</h2><span class="file-tag">'+allSessions.length+' جلسة</span></div>'+(history||'<div class="empty">ما في جلسات حضور محفوظة لحدي هسي.</div>'),false,skipHistory);
   }catch(e){toast(authError(e))}
 };
 window.openUserRoleAssignment=async function(){
@@ -413,16 +437,16 @@ window.openDoctorLectures=async function(assignmentId){
     const assignmentSnap=await db.collection('cems_v2_doctorAssignments').doc(assignmentId).get();
     if(!assignmentSnap.exists)throw new Error('تعيين المادة غير موجود');
     const a=assignmentSnap.data();
-    if(a.doctorUid!==me.uid||a.active!==true)throw new Error('ما عندك صلاحية لعرض محاضرات المادة دي');
-    const [subjectSnap,departmentSnap,semesterSnap,lecturesSnap]=await Promise.all([
+    if(a.doctorUid!==me.uid||a.active!==true)throw new Error('ما عندك صلاحية لإدارة المادة دي');
+    const [subjectSnap,semesterSnap]=await Promise.all([
       db.collection('cems_v2_subjects').doc(a.subjectId).get(),
-      db.collection('cems_v2_departments').doc(a.departmentId).get(),
-      db.collection('cems_v2_semesters').doc(a.semesterId).get(),
-      db.collection('cems_v2_lectures').where('subjectId','==',a.subjectId).where('departmentId','==',a.departmentId).where('year','==',String(a.year)).get()
+      db.collection('cems_v2_semesters').doc(a.semesterId).get()
     ]);
-    if(!subjectSnap.exists)throw new Error('المادة غير موجودة');
-    const subject=subjectSnap.data(),lectures=lecturesSnap.docs.map(function(d){return Object.assign({id:d.id},d.data())}).sort(function(x,y){return (x.order||0)-(y.order||0)});
-    page('<div class="crumb"><button class="btn ghost small" onclick="renderDoctor(true)">← رجوع لمساحة الدكتور</button> / المحاضرات</div><section class="hero"><h2>'+esc(subject.name)+'</h2><p>'+esc(departmentSnap.exists?departmentSnap.data().name:'')+' · '+yearName(String(a.year))+' · '+esc(semesterSnap.exists?semesterSnap.data().name:'الفصل الدراسي')+'</p></section><div class="section-head"><h2>محاضرات المادة</h2><span class="file-tag">'+lectures.length+' محاضرة</span></div><div class="list">'+(lectures.map(function(l,index){return '<div class="list-item"><div class="tile-icon">'+fileIcon(l.fileName||'')+'</div><div class="grow"><b>'+esc(l.title||'محاضرة '+(index+1))+'</b><p>'+esc(l.description||l.fileName||'')+'</p></div><span class="file-tag">'+esc(fileExt(l.fileName||''))+'</span><button class="btn small" onclick="downloadLecture(\''+l.id+'\')">تنزيل</button></div>'}).join('')||'<div class="card empty"><b>ما في محاضرات مضافة</b>المحاضرات المرفوعة للمادة حتظهر هنا.</div>')+'</div>');
+    if(!subjectSnap.exists||!semesterSnap.exists)throw new Error('المادة أو الفصل الدراسي غير موجود');
+    current.semester=Object.assign({id:a.semesterId},semesterSnap.data());
+    current.subject=Object.assign({id:a.subjectId},subjectSnap.data());
+    current.doctorAssignmentId=assignmentId;
+    await manageSubject(a.subjectId);
   }catch(e){toast(e.message||authError(e))}
 };
 window.startDoctorAttendance=async function(assignmentId){try{const out=await attendanceApi('start',{assignmentId:assignmentId});await showAttendanceQR(out.sessionId,out.qr)}catch(e){toast(e.message)}};
@@ -454,29 +478,47 @@ window.deleteAdminAttendanceSession=async function(id){
   try{await attendanceApi('delete',{sessionId:id});toast('تم حذف الجلسة وسجل حضورها');await showAttendanceSessions()}
   catch(e){toast(e.message||authError(e))}
 };
+window.deleteAttendanceGroup=async function(subjectId,doctorUid,departmentId,year,semesterId){
+  if(!isOwner()&&!isAdmin()&&!(isDoctor()&&doctorUid===me.uid))return toast('ما عندك صلاحية لحذف المجموعة دي');
+  if(!confirm('حذف كل جلسات المادة دي وكل أسماء الحضور والتقارير التابعة ليها؟'))return;
+  try{
+    const out=await attendanceApi('deleteGroup',{subjectId:subjectId,doctorUid:doctorUid,departmentId:departmentId,year:String(year),semesterId:semesterId});
+    toast('تم حذف '+out.deletedSessions+' جلسة و'+out.deletedRecords+' سجل حضور');
+    if(isDoctor())await renderDoctor(true);else await showAttendanceSessions();
+  }catch(e){toast(e.message||authError(e))}
+};
+window.deleteAllAttendance=async function(){
+  if(!isOwner()&&!isAdmin())return toast('حذف السجل بالكامل متاح للمالك والإدارة فقط');
+  if(!confirm('تحذير: سيتم حذف كل جلسات الحضور وكل سجلات وأسماء الطلاب نهائياً. لا يمكن التراجع. هل تريد المتابعة؟'))return;
+  try{const out=await attendanceApi('deleteAll',{});toast('تم حذف '+out.deletedSessions+' جلسة و'+out.deletedRecords+' سجل حضور');await showAttendanceSessions()}catch(e){toast(e.message||authError(e))}
+};
 window.showAttendanceSessions=async function(){
   if(!isOwner()&&!isAdmin())return toast('التقارير متاحة للإدارة والمالك');
   try{
-    const [snap,subjects,deps,sems]=await Promise.all([
+    const [snap,subjects,deps,sems,users]=await Promise.all([
       db.collection('cems_v2_attendanceSessions').get(),
       db.collection('cems_v2_subjects').get(),
       db.collection('cems_v2_departments').get(),
-      db.collection('cems_v2_semesters').get()
+      db.collection('cems_v2_semesters').get(),
+      db.collection('cems_v2_users').get()
     ]);
-    const rows=snap.docs.map(function(d){
-      const s=d.data(),sub=subjects.docs.find(function(x){return x.id===s.subjectId}),dep=deps.docs.find(function(x){return x.id===s.departmentId}),sem=sems.docs.find(function(x){return x.id===s.semesterId});
-      return {id:d.id,data:s,name:s.subjectName||sub?.data().name||s.subjectId,department:s.departmentName||dep?.data().name||'',semester:s.semesterName||sem?.data().name||''};
-    }).sort(function(a,b){
-      const subjectOrder=a.name.localeCompare(b.name,'ar');
-      if(subjectOrder)return subjectOrder;
-      const yearOrder=Number(a.data.year||0)-Number(b.data.year||0);
-      if(yearOrder)return yearOrder;
-      return (b.data.startedAt?.toMillis?.()||b.data.createdAt?.toMillis?.()||0)-(a.data.startedAt?.toMillis?.()||a.data.createdAt?.toMillis?.()||0);
+    const stamp=function(x){return x.startedAt?.toMillis?.()||x.createdAt?.toMillis?.()||0};
+    const groups={};
+    snap.docs.forEach(function(d){
+      const x=Object.assign({id:d.id},d.data()),key=[x.subjectId||'unknown',x.doctorUid||'unknown',x.departmentId||'',String(x.year||''),x.semesterId||''].join('|');
+      (groups[key]||(groups[key]=[])).push(x);
     });
-    page('<div class="crumb"><button onclick="renderHome()">الرئيسية</button> / تقارير الحضور</div><div class="section-head"><h2>جلسات الحضور</h2><span class="file-tag">'+rows.length+' جلسة</span></div><div class="list">'+(rows.map(function(x){
-      const when=x.data.startedAt?.toDate?.()||x.data.createdAt?.toDate?.();
-      return '<div class="list-item"><div class="grow"><b>'+esc(x.name)+'</b><p>'+esc(x.department)+' · '+yearName(String(x.data.year))+' · '+esc(x.semester)+' · '+(when?when.toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'')+' · '+(x.data.status==='active'?'نشطة':x.data.status==='ended'?'منتهية':'انتهت')+'</p></div><button class="btn small" onclick="attendanceReport(\''+x.id+'\')">التقرير</button><button class="btn danger small" onclick="deleteAdminAttendanceSession(\''+x.id+'\')">حذف</button></div>';
-    }).join('')||'<div class="empty">لا توجد جلسات حضور حتى الآن.</div>')+'</div>');
+    const grouped=Object.keys(groups).map(function(key){
+      const items=groups[key].sort(function(a,b){return stamp(b)-stamp(a)}),first=items[0];
+      const sub=subjects.docs.find(function(d){return d.id===first.subjectId}),dep=deps.docs.find(function(d){return d.id===first.departmentId}),sem=sems.docs.find(function(d){return d.id===first.semesterId}),doctor=users.docs.find(function(d){return d.id===first.doctorUid});
+      const doctorName=first.doctorName||doctor?.data().name||doctor?.data().email||'دكتور غير معروف';
+      const sessionsHtml=items.map(function(x){
+        const when=x.startedAt?.toDate?.()||x.createdAt?.toDate?.(),status=x.status==='active'?'نشطة':x.status==='ended'?'منتهية':'مغلقة';
+        return '<div class="list-item" style="padding:7px 9px;margin:5px 0;gap:7px"><div class="grow"><b style="font-size:13px">'+(when?when.toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'وقت غير متوفر')+'</b><p class="muted" style="font-size:11px;margin:2px 0">'+status+'</p></div><button class="btn small" onclick="attendanceReport(\''+x.id+'\')">التقرير</button><button class="btn danger small" onclick="deleteAdminAttendanceSession(\''+x.id+'\')">حذف</button></div>';
+      }).join('');
+      return {latest:stamp(items[0]),html:'<details style="border:1px solid var(--line);border-radius:13px;padding:9px 11px;margin:7px 0;background:var(--card)"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>'+esc(sub?.data().name||first.subjectName||'مادة')+'</b><small class="muted" style="display:block;margin-top:3px">'+esc(dep?.name||first.departmentName||'')+' · '+yearName(String(first.year))+' · '+esc(sem?.data().name||first.semesterName||'')+'</small><small class="muted">الدكتور: '+esc(doctorName)+'</small></span><span class="file-tag">'+items.length+' جلسة</span><button class="btn danger small" onclick="deleteAttendanceGroup(\''+first.subjectId+'\',\''+first.doctorUid+'\',\''+first.departmentId+'\',\''+String(first.year)+'\',\''+first.semesterId+'\')">حذف المجموعة</button></summary><div style="margin-top:8px">'+sessionsHtml+'</div></details>'};
+    }).sort(function(a,b){return b.latest-a.latest});
+    page('<div class="crumb"><button onclick="renderHome()">الرئيسية</button> / تقارير الحضور</div><div class="section-head"><h2>جلسات الحضور</h2><span class="file-tag">'+snap.size+' جلسة</span></div><div class="actions" style="margin-bottom:10px"><button class="btn danger small" onclick="deleteAllAttendance()">حذف سجل الحضور بالكامل</button></div><div>'+(grouped.map(function(x){return x.html}).join('')||'<div class="empty">لا توجد جلسات حضور حتى الآن.</div>')+'</div>');
   }catch(e){toast(authError(e))}
 };
 window.openStudentQrScanner=async function(){
@@ -535,4 +577,143 @@ window.ownerDeleteUser=async function(uid){
 };
 window.ownerToggleUser=async function(uid,action){if(!isOwner()||uid===me.uid)return toast('العملية غير مسموحة');try{const ref=db.collection('cems_v2_users').doc(uid),s=await ref.get();if(!s.exists||s.data().role==='owner'||s.data().role==='leader')throw new Error('لا يمكن تعطيل هذا الحساب من هنا');await ref.update({status:action==='disable'?'disabled':firebase.firestore.FieldValue.delete(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});toast('تم تحديث حالة الحساب');ownerUsers('all')}catch(e){toast(authError(e))}};
 
+
+/* cems-realtime-sync-v1: scoped Firestore listeners for active data screens */
+(function(){
+  let rtUnsubs=[],rtRoute=null,rtRefreshing=false,rtTimer=null,rtPending=0;
+  function rtStatus(state){
+    let el=document.getElementById('cemsRealtimeStatus');
+    if(!el){el=document.createElement('div');el.id='cemsRealtimeStatus';el.style.cssText='position:fixed;z-index:80;bottom:12px;left:12px;padding:5px 10px;border:1px solid #355078;border-radius:30px;background:#101d36;color:#c7d7f4;font:11px Cairo,system-ui;box-shadow:0 4px 16px #0005;pointer-events:none';document.body.appendChild(el)}
+    el.textContent=state==='error'?'تعذر التحديث المباشر':state==='loading'?'جارٍ مزامنة البيانات…':'متصل · تحديث مباشر';
+    el.style.opacity=state==='ready'?'.72':'1';
+    el.style.borderColor=state==='error'?'#ff7186':state==='ready'?'#355078':'#42d5e8';
+  }
+  function rtStop(){rtUnsubs.forEach(function(fn){try{fn()}catch(_){}});rtUnsubs=[];rtRoute=null;rtPending=0;if(rtTimer){clearTimeout(rtTimer);rtTimer=null}}
+  function rtSafeToRefresh(){
+    if(!me||!profile||rtRefreshing||window.cemsQrTimer||window.cemsStudentScanner)return false;
+    const modalEl=document.getElementById('modal');
+    if(modalEl&&!modalEl.classList.contains('hidden'))return false;
+    const main=document.getElementById('main');
+    if(!main)return false;
+    if(main.querySelector('form'))return false;
+    const active=document.activeElement;
+    if(active&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))return false;
+    return true;
+  }
+  async function rtRefresh(){
+    if(!rtRoute||!rtSafeToRefresh())return;
+    if(rtTimer)clearTimeout(rtTimer);
+    rtTimer=setTimeout(async function(){
+      if(!rtSafeToRefresh())return;
+      const route=rtRoute;rtRefreshing=true;rtStatus('loading');
+      try{window.cemsSkipNextPageHistory=true;await route.invoke();rtStatus('ready')}
+      catch(e){rtStatus('error');console.warn('CEMS realtime refresh failed',e)}
+      finally{rtRefreshing=false}
+    },220);
+  }
+  function rtStart(name,args,invoke,queries){
+    rtStop();rtRoute={name:name,args:args,invoke:invoke};rtStatus('loading');
+    if(!Array.isArray(queries)||!queries.length){rtStatus('ready');return}
+    let firstCount=0,expected=queries.length;
+    queries.forEach(function(query){
+      if(!query||typeof query.onSnapshot!=='function')return;
+      let first=true;
+      const unsub=query.onSnapshot(function(){
+        if(first){first=false;firstCount++;if(firstCount>=expected)rtStatus('ready');return}
+        rtStatus('ready');if(!rtRefreshing)rtRefresh();
+      },function(error){rtStatus('error');console.warn('CEMS realtime listener error',name,error)});
+      rtUnsubs.push(unsub);
+    });
+    let profileFirst=true;
+    rtUnsubs.push(doc('cems_v2_users',me.uid).onSnapshot(function(snap){
+      if(!snap.exists)return;
+      const next=snap.data(),old=profile||{};
+      const changed=['role','status','departmentId','year','name','email'].some(function(k){return String(old[k]??'')!==String(next[k]??'')});
+      profile=next;
+      if(profileFirst){profileFirst=false;return}
+      if(changed){rtStatus('ready');rtRefresh()}
+    },function(error){rtStatus('error');console.warn('CEMS profile realtime listener error',error)}));
+    if(!rtUnsubs.length)rtStatus('ready');
+  }
+  function rtWrap(name,makeQueries){
+    const original=window[name];if(typeof original!=='function')return;
+    window[name]=async function(){
+      const args=Array.prototype.slice.call(arguments);
+      rtStop();
+      const result=await original.apply(this,args);
+      if(!rtRefreshing&&me&&profile){
+        try{rtStart(name,args,function(){return original.apply(window,args)},makeQueries(args)||[])}
+        catch(e){rtStatus('error');console.warn('CEMS realtime setup failed',name,e)}
+      }
+      return result;
+    };
+  }
+  const col=function(name){return db.collection(name)};
+  const doc=function(name,id){return col(name).doc(id)};
+  const q=function(name,field,value){return col(name).where(field,'==',value)};
+  const scopedLectures=function(){const x=current.subject||{};return col('cems_v2_lectures').where('subjectId','==',x.id).where('departmentId','==',x.departmentId).where('year','==',String(x.year))};
+  rtWrap('renderStudent',function(){return [
+    col('cems_v2_departments').orderBy('name'),
+    q('cems_v2_semesters','departmentId',profile.departmentId).where('year','==',String(profile.year)),
+    doc('cems_v2_users',me.uid)
+  ]});
+  rtWrap('openSemester',function(a){return [
+    doc('cems_v2_semesters',a[0]),
+    q('cems_v2_subjects','semesterId',a[0]),
+    doc('cems_v2_users',me.uid)
+  ]});
+  rtWrap('openSubject',function(){return [
+    doc('cems_v2_subjects',current.subject.id),
+    scopedLectures(),
+    doc('cems_v2_users',me.uid)
+  ]});
+  rtWrap('manageSemester',function(a){return [
+    doc('cems_v2_semesters',a[0]),
+    q('cems_v2_subjects','semesterId',a[0])
+  ]});
+  rtWrap('manageSubject',function(){const list=[doc('cems_v2_subjects',current.subject.id),scopedLectures()];if(isDoctor())list.push(doc('cems_v2_doctorAssignments',me.uid+'_'+current.subject.id));return list});
+  rtWrap('renderOwner',function(){return [
+    col('cems_v2_departments').orderBy('name'),
+    col('cems_v2_users'),
+    col('cems_v2_semesters'),
+    col('cems_v2_subjects'),
+    col('cems_v2_lectures'),
+    col('cems_v2_attendanceSessions'),
+    col('cems_v2_doctorAssignments')
+  ]});
+  rtWrap('renderAdmin',function(){return [
+    col('cems_v2_departments').orderBy('name'),
+    q('cems_v2_users','role','student'),
+    col('cems_v2_semesters'),col('cems_v2_subjects'),col('cems_v2_lectures'),
+    col('cems_v2_attendanceSessions'),col('cems_v2_doctorAssignments')
+  ]});
+  rtWrap('renderDoctor',function(){return [
+    q('cems_v2_doctorAssignments','doctorUid',me.uid),
+    q('cems_v2_attendanceSessions','doctorUid',me.uid),
+    q('cems_v2_attendanceRecords','doctorUid',me.uid),
+    col('cems_v2_departments').orderBy('name'),
+    col('cems_v2_subjects'),col('cems_v2_semesters')
+  ]});
+  rtWrap('renderLegacyLeader',function(){return [
+    doc('cems_v2_users',me.uid),
+    q('cems_v2_semesters','departmentId',profile.departmentId).where('year','==',String(profile.year)),
+    q('cems_v2_subjects','departmentId',profile.departmentId).where('year','==',String(profile.year))
+  ]});
+  rtWrap('ownerUsers',function(){return [col('cems_v2_users'),col('cems_v2_departments').orderBy('name')]});
+  rtWrap('ownerDepartment',function(a){return [doc('cems_v2_departments',a[0]),q('cems_v2_years','departmentId',a[0])]});
+  rtWrap('ownerYear',function(a){return [q('cems_v2_semesters','departmentId',a[0]).where('year','==',String(a[1]))]});
+  rtWrap('ownerManageSemester',function(a){return [doc('cems_v2_semesters',a[0]),q('cems_v2_subjects','semesterId',a[0])]});
+  rtWrap('ownerManageSubject',function(){return [doc('cems_v2_subjects',current.subject.id),scopedLectures()]});
+  rtWrap('showAssignments',function(){return [col('cems_v2_doctorAssignments'),col('cems_v2_users'),col('cems_v2_subjects'),col('cems_v2_departments')]});
+  rtWrap('attendanceReport',function(a){return [doc('cems_v2_attendanceSessions',a[0]),q('cems_v2_attendanceRecords','sessionId',a[0])]});
+  rtWrap('showAttendanceSessions',function(){return [
+    col('cems_v2_attendanceSessions'),col('cems_v2_attendanceRecords'),col('cems_v2_subjects'),
+    col('cems_v2_departments'),col('cems_v2_semesters'),col('cems_v2_users')
+  ]});
+  const rtObserver=new MutationObserver(function(){if(rtRoute&&rtSafeToRefresh())rtRefresh()});
+  const rtMain=document.getElementById('main'),rtModal=document.getElementById('modal');
+  if(rtMain)rtObserver.observe(rtMain,{childList:true,subtree:true});
+  if(rtModal)rtObserver.observe(rtModal,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+  auth.onAuthStateChanged(function(user){if(!user){rtStop();rtStatus('ready')}});
+})();
 </script></body></html>

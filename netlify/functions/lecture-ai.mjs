@@ -47,9 +47,11 @@ async function authenticate(request) {
     email: String(value(f, 'email') || claims.email || '').toLowerCase(),
     role: value(f, 'role') || 'student',
     departmentId: value(f, 'departmentId'),
-    year: String(value(f, 'year') || '')
+    year: String(value(f, 'year') || ''),
+    status: String(value(f, 'status') || 'active')
   };
   user.owner = user.email === OWNER_EMAIL || user.role === 'owner';
+  if (user.status === 'disabled') throw Object.assign(new Error('هذا الحساب معطّل.'), { status: 403 });
   if (!user.owner && claims.email_verified !== true) {
     throw Object.assign(new Error('أكد بريدك الإلكتروني أولاً ثم سجّل الدخول من جديد.'), { status: 403 });
   }
@@ -74,6 +76,28 @@ export default async (request) => {
     const body = await request.json();
     const lectureId = String(body.lectureId || '').trim();
     const mode = String(body.mode || '');
+    if (mode === 'chat') {
+      const question = String(body.question || '').trim();
+      if (!question || question.length > 5000) return fail('اكتب سؤالاً دراسياً لا يتجاوز 5000 حرف.');
+      const day = new Date().toISOString().slice(0, 10);
+      const usageKey = `_ai_usage/${user.uid}/${day}`;
+      const used = Number(await store.get(usageKey, { type: 'text' }) || 0);
+      if (used >= 10) return fail('وصلت للحد اليومي: 10 عمليات ذكاء اصطناعي. حاول بكرة.', 429);
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: `أنت مساعد دراسي جامعي عام. أجب باللغة العربية الواضحة القريبة من الطالب السوداني، واشرح خطوة بخطوة عند الحاجة، ووضح القوانين والأمثلة. إذا كان السؤال خارج الدراسة فأجب باختصار ووضوح. لا تخترع حقائق، وإذا لم تكن متأكداً فقل ذلك. سؤال الطالب: ${question}` }] }],
+          generationConfig: { maxOutputTokens: 2500 }
+        })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) return fail(result?.error?.message || 'تعذر الاتصال بخدمة الذكاء الاصطناعي.', response.status === 429 ? 429 : 502);
+      const answer = (result.candidates || []).flatMap(c => c.content?.parts || []).map(p => p.text || '').join('\n').trim();
+      if (!answer) return fail('ما قدرنا نجهز إجابة. جرّب مرة تانية.', 502);
+      await store.set(usageKey, String(used + 1));
+      return json({ answer, remaining: Math.max(0, 9 - used) });
+    }
     if (!lectureId || lectureId.length > 150 || !['explain', 'summarize'].includes(mode)) {
       return fail('بيانات الطلب غير مكتملة أو غير صحيحة.');
     }

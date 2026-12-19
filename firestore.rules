@@ -54,7 +54,8 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/cems_v2_doctorAssignments/$(request.auth.uid + '_' + data.subjectId)) &&
         get(/databases/$(database)/documents/cems_v2_doctorAssignments/$(request.auth.uid + '_' + data.subjectId)).data.active == true &&
         get(/databases/$(database)/documents/cems_v2_doctorAssignments/$(request.auth.uid + '_' + data.subjectId)).data.departmentId == data.departmentId &&
-        get(/databases/$(database)/documents/cems_v2_doctorAssignments/$(request.auth.uid + '_' + data.subjectId)).data.year == data.year;
+        get(/databases/$(database)/documents/cems_v2_doctorAssignments/$(request.auth.uid + '_' + data.subjectId)).data.year == data.year &&
+        get(/databases/$(database)/documents/cems_v2_doctorAssignments/$(request.auth.uid + '_' + data.subjectId)).data.semesterId == data.semesterId;
     }
 
     match /cems_v2_users/{uid} {
@@ -126,7 +127,15 @@ service cloud.firestore {
           me().departmentId == resource.data.departmentId &&
           me().year == resource.data.year) ||
         assignedDoctorFor(resource.data);
-      allow create, update, delete: if manager();
+      allow create: if manager() || assignedDoctorFor(request.resource.data);
+      allow update: if manager() ||
+        (assignedDoctorFor(resource.data) &&
+          assignedDoctorFor(request.resource.data) &&
+          request.resource.data.subjectId == resource.data.subjectId &&
+          request.resource.data.departmentId == resource.data.departmentId &&
+          request.resource.data.year == resource.data.year &&
+          request.resource.data.semesterId == resource.data.semesterId);
+      allow delete: if manager() || assignedDoctorFor(resource.data);
     }
     match /cems_v2_notifications/{id} {
       allow read: if owner() ||
