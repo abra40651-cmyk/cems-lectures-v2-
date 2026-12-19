@@ -93,7 +93,7 @@ export default async (request) => {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) return fail(result?.error?.message || 'تعذر الاتصال بخدمة الذكاء الاصطناعي.', response.status === 429 ? 429 : 502);
-      const answer = (result.candidates || []).flatMap(c => c.content?.parts || []).map(p => p.text || '').join('\\n').trim();
+      const answer = (result.candidates || []).flatMap(c => c.content?.parts || []).map(p => p.text || '').join('\n').trim();
       if (!answer) return fail('ما قدرنا نجهز إجابة. جرّب مرة تانية.', 502);
       await store.set(usageKey, String(used + 1));
       return json({ answer, remaining: Math.max(0, 9 - used) });
