@@ -651,7 +651,7 @@ window.ownerToggleUser=async function(uid,action){if(!isOwner()||uid===me.uid)re
   const col=function(name){return db.collection(name)};
   const doc=function(name,id){return col(name).doc(id)};
   const q=function(name,field,value){return col(name).where(field,'==',value)};
-  const scopedLectures=function(){const x=current.subject||{};return col('cems_v2_lectures').where('subjectId','==',x.id).where('departmentId','==',x.departmentId).where('year','==',String(x.year))};
+  const scopedLectures=function(){const x=current.subject||{};return col('cems_v2_lectures').where('subjectId','==',x.id).where('departmentId','==',x.departmentId).where('year','==',String(x.year)).where('semesterId','==',String(x.semesterId||current.semester?.id||''))};
   rtWrap('renderStudent',function(){return [
     col('cems_v2_departments').orderBy('name'),
     q('cems_v2_semesters','departmentId',profile.departmentId).where('year','==',String(profile.year)),
