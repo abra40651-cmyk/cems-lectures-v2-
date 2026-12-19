@@ -667,20 +667,11 @@ window.ownerToggleUser=async function(uid,action){if(!isOwner()||uid===me.uid)re
     scopedLectures(),
     doc('cems_v2_users',me.uid)
   ]});
-  rtWrap('renderLeader',function(){return [
-    doc('cems_v2_departments',profile.departmentId),
-    doc('cems_v2_departmentStats',profile.departmentId+'_'+String(profile.year)),
-    q('cems_v2_semesters','departmentId',profile.departmentId).where('year','==',String(profile.year))
-  ]});
   rtWrap('manageSemester',function(a){return [
     doc('cems_v2_semesters',a[0]),
     q('cems_v2_subjects','semesterId',a[0])
   ]});
-  rtWrap('manageSubject',function(){return [
-    doc('cems_v2_subjects',current.subject.id),
-    scopedLectures(),
-    doc('cems_v2_doctorAssignments',me.uid+'_'+current.subject.id)
-  ]});
+  rtWrap('manageSubject',function(){const list=[doc('cems_v2_subjects',current.subject.id),scopedLectures()];if(isDoctor())list.push(doc('cems_v2_doctorAssignments',me.uid+'_'+current.subject.id));return list});
   rtWrap('renderOwner',function(){return [
     col('cems_v2_departments').orderBy('name'),
     col('cems_v2_users'),
@@ -719,6 +710,10 @@ window.ownerToggleUser=async function(uid,action){if(!isOwner()||uid===me.uid)re
     col('cems_v2_attendanceSessions'),col('cems_v2_attendanceRecords'),col('cems_v2_subjects'),
     col('cems_v2_departments'),col('cems_v2_semesters'),col('cems_v2_users')
   ]});
+  const rtObserver=new MutationObserver(function(){if(rtRoute&&rtSafeToRefresh())rtRefresh()});
+  const rtMain=document.getElementById('main'),rtModal=document.getElementById('modal');
+  if(rtMain)rtObserver.observe(rtMain,{childList:true,subtree:true});
+  if(rtModal)rtObserver.observe(rtModal,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
   auth.onAuthStateChanged(function(user){if(!user){rtStop();rtStatus('ready')}});
 })();
 </script></body></html>
