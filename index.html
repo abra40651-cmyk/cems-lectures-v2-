@@ -577,4 +577,137 @@ window.ownerDeleteUser=async function(uid){
 };
 window.ownerToggleUser=async function(uid,action){if(!isOwner()||uid===me.uid)return toast('العملية غير مسموحة');try{const ref=db.collection('cems_v2_users').doc(uid),s=await ref.get();if(!s.exists||s.data().role==='owner'||s.data().role==='leader')throw new Error('لا يمكن تعطيل هذا الحساب من هنا');await ref.update({status:action==='disable'?'disabled':firebase.firestore.FieldValue.delete(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});toast('تم تحديث حالة الحساب');ownerUsers('all')}catch(e){toast(authError(e))}};
 
+
+/* cems-realtime-sync-v1: scoped Firestore listeners for active data screens */
+(function(){
+  let rtUnsubs=[],rtRoute=null,rtRefreshing=false,rtTimer=null,rtPending=0;
+  function rtStatus(state){
+    let el=document.getElementById('cemsRealtimeStatus');
+    if(!el){el=document.createElement('div');el.id='cemsRealtimeStatus';el.style.cssText='position:fixed;z-index:80;bottom:12px;left:12px;padding:5px 10px;border:1px solid #355078;border-radius:30px;background:#101d36;color:#c7d7f4;font:11px Cairo,system-ui;box-shadow:0 4px 16px #0005;pointer-events:none';document.body.appendChild(el)}
+    el.textContent=state==='error'?'تعذر التحديث المباشر':state==='loading'?'جارٍ مزامنة البيانات…':'متصل · تحديث مباشر';
+    el.style.opacity=state==='ready'?'.72':'1';
+    el.style.borderColor=state==='error'?'#ff7186':state==='ready'?'#355078':'#42d5e8';
+  }
+  function rtStop(){rtUnsubs.forEach(function(fn){try{fn()}catch(_){}});rtUnsubs=[];rtRoute=null;rtPending=0;if(rtTimer){clearTimeout(rtTimer);rtTimer=null}}
+  function rtSafeToRefresh(){
+    if(!me||!profile||rtRefreshing||window.cemsQrTimer||window.cemsStudentScanner)return false;
+    const modalEl=document.getElementById('modal');
+    if(modalEl&&!modalEl.classList.contains('hidden'))return false;
+    const main=document.getElementById('main');
+    if(!main)return false;
+    if(main.querySelector('form'))return false;
+    const active=document.activeElement;
+    if(active&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))return false;
+    return true;
+  }
+  async function rtRefresh(){
+    if(!rtRoute||!rtSafeToRefresh())return;
+    if(rtTimer)clearTimeout(rtTimer);
+    rtTimer=setTimeout(async function(){
+      if(!rtSafeToRefresh())return;
+      const route=rtRoute;rtRefreshing=true;rtStatus('loading');
+      try{window.cemsSkipNextPageHistory=true;await route.invoke();rtStatus('ready')}
+      catch(e){rtStatus('error');console.warn('CEMS realtime refresh failed',e)}
+      finally{rtRefreshing=false}
+    },220);
+  }
+  function rtStart(name,args,invoke,queries){
+    rtStop();rtRoute={name:name,args:args,invoke:invoke};rtStatus('loading');
+    if(!Array.isArray(queries)||!queries.length){rtStatus('ready');return}
+    let firstCount=0,expected=queries.length;
+    queries.forEach(function(query){
+      if(!query||typeof query.onSnapshot!=='function')return;
+      let first=true;
+      const unsub=query.onSnapshot(function(){
+        if(first){first=false;firstCount++;if(firstCount>=expected)rtStatus('ready');return}
+        rtStatus('ready');if(!rtRefreshing)rtRefresh();
+      },function(error){rtStatus('error');console.warn('CEMS realtime listener error',name,error)});
+      rtUnsubs.push(unsub);
+    });
+    if(!rtUnsubs.length)rtStatus('ready');
+  }
+  function rtWrap(name,makeQueries){
+    const original=window[name];if(typeof original!=='function')return;
+    window[name]=async function(){
+      const args=Array.prototype.slice.call(arguments);
+      rtStop();
+      const result=await original.apply(this,args);
+      if(!rtRefreshing&&me&&profile){
+        try{rtStart(name,args,function(){return original.apply(window,args)},makeQueries(args)||[])}
+        catch(e){rtStatus('error');console.warn('CEMS realtime setup failed',name,e)}
+      }
+      return result;
+    };
+  }
+  const col=function(name){return db.collection(name)};
+  const doc=function(name,id){return col(name).doc(id)};
+  const q=function(name,field,value){return col(name).where(field,'==',value)};
+  const scopedLectures=function(){const x=current.subject||{};return col('cems_v2_lectures').where('subjectId','==',x.id).where('departmentId','==',x.departmentId).where('year','==',String(x.year))};
+  rtWrap('renderStudent',function(){return [
+    col('cems_v2_departments').orderBy('name'),
+    q('cems_v2_semesters','departmentId',profile.departmentId).where('year','==',String(profile.year)),
+    doc('cems_v2_users',me.uid)
+  ]});
+  rtWrap('openSemester',function(a){return [
+    doc('cems_v2_semesters',a[0]),
+    q('cems_v2_subjects','semesterId',a[0]),
+    doc('cems_v2_users',me.uid)
+  ]});
+  rtWrap('openSubject',function(){return [
+    doc('cems_v2_subjects',current.subject.id),
+    scopedLectures(),
+    doc('cems_v2_users',me.uid)
+  ]});
+  rtWrap('renderLeader',function(){return [
+    doc('cems_v2_departments',profile.departmentId),
+    doc('cems_v2_departmentStats',profile.departmentId+'_'+String(profile.year)),
+    q('cems_v2_semesters','departmentId',profile.departmentId).where('year','==',String(profile.year))
+  ]});
+  rtWrap('manageSemester',function(a){return [
+    doc('cems_v2_semesters',a[0]),
+    q('cems_v2_subjects','semesterId',a[0])
+  ]});
+  rtWrap('manageSubject',function(){return [
+    doc('cems_v2_subjects',current.subject.id),
+    scopedLectures(),
+    doc('cems_v2_doctorAssignments',me.uid+'_'+current.subject.id)
+  ]});
+  rtWrap('renderOwner',function(){return [
+    col('cems_v2_departments').orderBy('name'),
+    col('cems_v2_users'),
+    col('cems_v2_semesters'),
+    col('cems_v2_subjects'),
+    col('cems_v2_lectures'),
+    col('cems_v2_attendanceSessions'),
+    col('cems_v2_doctorAssignments')
+  ]});
+  rtWrap('renderAdmin',function(){return [
+    col('cems_v2_departments').orderBy('name'),
+    q('cems_v2_users','role','student'),
+    col('cems_v2_semesters'),col('cems_v2_subjects'),col('cems_v2_lectures'),
+    col('cems_v2_attendanceSessions'),col('cems_v2_doctorAssignments')
+  ]});
+  rtWrap('renderDoctor',function(){return [
+    q('cems_v2_doctorAssignments','doctorUid',me.uid),
+    q('cems_v2_attendanceSessions','doctorUid',me.uid),
+    col('cems_v2_departments').orderBy('name'),
+    col('cems_v2_subjects'),col('cems_v2_semesters')
+  ]});
+  rtWrap('renderLegacyLeader',function(){return [
+    doc('cems_v2_users',me.uid),
+    q('cems_v2_semesters','departmentId',profile.departmentId).where('year','==',String(profile.year)),
+    q('cems_v2_subjects','departmentId',profile.departmentId).where('year','==',String(profile.year))
+  ]});
+  rtWrap('ownerUsers',function(){return [col('cems_v2_users'),col('cems_v2_departments').orderBy('name')]});
+  rtWrap('ownerDepartment',function(a){return [doc('cems_v2_departments',a[0]),q('cems_v2_years','departmentId',a[0])]});
+  rtWrap('ownerYear',function(a){return [q('cems_v2_semesters','departmentId',a[0]).where('year','==',String(a[1]))]});
+  rtWrap('ownerManageSemester',function(a){return [doc('cems_v2_semesters',a[0]),q('cems_v2_subjects','semesterId',a[0])]});
+  rtWrap('ownerManageSubject',function(){return [doc('cems_v2_subjects',current.subject.id),scopedLectures()]});
+  rtWrap('showAssignments',function(){return [col('cems_v2_doctorAssignments'),col('cems_v2_users'),col('cems_v2_subjects'),col('cems_v2_departments')]});
+  rtWrap('showAttendanceSessions',function(){return [
+    col('cems_v2_attendanceSessions'),col('cems_v2_subjects'),
+    col('cems_v2_departments'),col('cems_v2_semesters'),col('cems_v2_users')
+  ]});
+  auth.onAuthStateChanged(function(user){if(!user){rtStop();rtStatus('ready')}});
+})();
 </script></body></html>
