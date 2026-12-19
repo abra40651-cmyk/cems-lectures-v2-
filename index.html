@@ -624,6 +624,15 @@ window.ownerToggleUser=async function(uid,action){if(!isOwner()||uid===me.uid)re
       },function(error){rtStatus('error');console.warn('CEMS realtime listener error',name,error)});
       rtUnsubs.push(unsub);
     });
+    let profileFirst=true;
+    rtUnsubs.push(doc('cems_v2_users',me.uid).onSnapshot(function(snap){
+      if(!snap.exists)return;
+      const next=snap.data(),old=profile||{};
+      const changed=['role','status','departmentId','year','name','email'].some(function(k){return String(old[k]??'')!==String(next[k]??'')});
+      profile=next;
+      if(profileFirst){profileFirst=false;return}
+      if(changed){rtStatus('ready');rtRefresh()}
+    },function(error){rtStatus('error');console.warn('CEMS profile realtime listener error',error)}));
     if(!rtUnsubs.length)rtStatus('ready');
   }
   function rtWrap(name,makeQueries){
