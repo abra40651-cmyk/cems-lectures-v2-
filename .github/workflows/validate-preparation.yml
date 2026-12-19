@@ -5,6 +5,7 @@ on:
     branches:
       - qr-attendance-preparation
       - release/attendance-ai-doctor-scope
+      - main
   pull_request:
     branches:
       - main
