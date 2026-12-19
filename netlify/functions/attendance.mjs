@@ -202,6 +202,24 @@ async function handleDelete(user, body) {
   await sessionRef.delete();
   return json({ ok: true, deletedRecords: recordsSnap.size });
 }
+async function handleDeleteAll(user) {
+  if (!user.owner && user.role !== 'admin') throw Object.assign(new Error('حذف سجل الحضور بالكامل متاح للمالك والإدارة فقط.'), { status: 403 });
+  const [recordsSnap, sessionsSnap] = await Promise.all([
+    db().collection(RECORD_COLLECTION).get(),
+    db().collection(SESSION_COLLECTION).get()
+  ]);
+  for (let i = 0; i < recordsSnap.docs.length; i += 450) {
+    const batch = db().batch();
+    recordsSnap.docs.slice(i, i + 450).forEach(doc => batch.delete(doc.ref));
+    await batch.commit();
+  }
+  for (let i = 0; i < sessionsSnap.docs.length; i += 450) {
+    const batch = db().batch();
+    sessionsSnap.docs.slice(i, i + 450).forEach(doc => batch.delete(doc.ref));
+    await batch.commit();
+  }
+  return json({ ok: true, deletedSessions: sessionsSnap.size, deletedRecords: recordsSnap.size });
+}
 async function handleDeleteAccount(user, body) {
   if (!user.owner && user.role !== 'admin') throw Object.assign(new Error('حذف الحسابات متاح للمالك والإدارة فقط.'), { status: 403 });
   const uid = String(body.uid || '');
@@ -333,6 +351,7 @@ export default async request => {
       case 'rotate': return await handleRotate(user, body);
       case 'end': return await handleEnd(user, body);
       case 'delete': return await handleDelete(user, body);
+      case 'deleteAll': return await handleDeleteAll(user);
       case 'deleteAccount': return await handleDeleteAccount(user, body);
       case 'scan': return await handleScan(user, body);
       case 'report': return await handleReport(user, body);
