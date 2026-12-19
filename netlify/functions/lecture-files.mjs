@@ -73,9 +73,8 @@ async function authenticate(request) {
 async function checkScope(user, meta, write = false) {
   const manager = user.owner || user.role === 'admin';
   if (manager) return true;
-  if (write) throw Object.assign(new Error('رفع وتعديل المحاضرات متاح للإدارة والمالك فقط.'), { status: 403 });
 
-  if (user.role === 'student' &&
+  if (user.role === 'student' && !write &&
       user.departmentId === meta.departmentId &&
       String(user.year) === String(meta.year)) return true;
 
@@ -93,7 +92,9 @@ async function checkScope(user, meta, write = false) {
       if (error.status !== 404) throw error;
     }
   }
-  throw Object.assign(new Error('ما عندك صلاحية للوصول لملفات المادة دي.'), { status: 403 });
+  throw Object.assign(new Error(write
+    ? 'الرفع والتعديل والحذف متاح للدكتور داخل المادة المسندة ليه فقط.'
+    : 'ما عندك صلاحية للوصول لملفات المادة دي.'), { status: 403 });
 }
 
 function safeName(name) {
