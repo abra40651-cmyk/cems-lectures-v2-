@@ -478,29 +478,38 @@ window.deleteAdminAttendanceSession=async function(id){
   try{await attendanceApi('delete',{sessionId:id});toast('تم حذف الجلسة وسجل حضورها');await showAttendanceSessions()}
   catch(e){toast(e.message||authError(e))}
 };
+window.deleteAllAttendance=async function(){
+  if(!isOwner()&&!isAdmin())return toast('حذف السجل بالكامل متاح للمالك والإدارة فقط');
+  if(!confirm('تحذير: سيتم حذف كل جلسات الحضور وكل سجلات وأسماء الطلاب نهائياً. لا يمكن التراجع. هل تريد المتابعة؟'))return;
+  try{const out=await attendanceApi('deleteAll',{});toast('تم حذف '+out.deletedSessions+' جلسة و'+out.deletedRecords+' سجل حضور');await showAttendanceSessions()}catch(e){toast(e.message||authError(e))}
+};
 window.showAttendanceSessions=async function(){
   if(!isOwner()&&!isAdmin())return toast('التقارير متاحة للإدارة والمالك');
   try{
-    const [snap,subjects,deps,sems]=await Promise.all([
+    const [snap,subjects,deps,sems,users]=await Promise.all([
       db.collection('cems_v2_attendanceSessions').get(),
       db.collection('cems_v2_subjects').get(),
       db.collection('cems_v2_departments').get(),
-      db.collection('cems_v2_semesters').get()
+      db.collection('cems_v2_semesters').get(),
+      db.collection('cems_v2_users').get()
     ]);
-    const rows=snap.docs.map(function(d){
-      const s=d.data(),sub=subjects.docs.find(function(x){return x.id===s.subjectId}),dep=deps.docs.find(function(x){return x.id===s.departmentId}),sem=sems.docs.find(function(x){return x.id===s.semesterId});
-      return {id:d.id,data:s,name:s.subjectName||sub?.data().name||s.subjectId,department:s.departmentName||dep?.data().name||'',semester:s.semesterName||sem?.data().name||''};
-    }).sort(function(a,b){
-      const subjectOrder=a.name.localeCompare(b.name,'ar');
-      if(subjectOrder)return subjectOrder;
-      const yearOrder=Number(a.data.year||0)-Number(b.data.year||0);
-      if(yearOrder)return yearOrder;
-      return (b.data.startedAt?.toMillis?.()||b.data.createdAt?.toMillis?.()||0)-(a.data.startedAt?.toMillis?.()||a.data.createdAt?.toMillis?.()||0);
+    const stamp=function(x){return x.startedAt?.toMillis?.()||x.createdAt?.toMillis?.()||0};
+    const groups={};
+    snap.docs.forEach(function(d){
+      const x=Object.assign({id:d.id},d.data()),key=[x.subjectId||'unknown',x.doctorUid||'unknown',x.departmentId||'',String(x.year||''),x.semesterId||''].join('|');
+      (groups[key]||(groups[key]=[])).push(x);
     });
-    page('<div class="crumb"><button onclick="renderHome()">الرئيسية</button> / تقارير الحضور</div><div class="section-head"><h2>جلسات الحضور</h2><span class="file-tag">'+rows.length+' جلسة</span></div><div class="list">'+(rows.map(function(x){
-      const when=x.data.startedAt?.toDate?.()||x.data.createdAt?.toDate?.();
-      return '<div class="list-item"><div class="grow"><b>'+esc(x.name)+'</b><p>'+esc(x.department)+' · '+yearName(String(x.data.year))+' · '+esc(x.semester)+' · '+(when?when.toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'')+' · '+(x.data.status==='active'?'نشطة':x.data.status==='ended'?'منتهية':'انتهت')+'</p></div><button class="btn small" onclick="attendanceReport(\''+x.id+'\')">التقرير</button><button class="btn danger small" onclick="deleteAdminAttendanceSession(\''+x.id+'\')">حذف</button></div>';
-    }).join('')||'<div class="empty">لا توجد جلسات حضور حتى الآن.</div>')+'</div>');
+    const grouped=Object.keys(groups).map(function(key){
+      const items=groups[key].sort(function(a,b){return stamp(b)-stamp(a)}),first=items[0];
+      const sub=subjects.docs.find(function(d){return d.id===first.subjectId}),dep=deps.docs.find(function(d){return d.id===first.departmentId}),sem=sems.docs.find(function(d){return d.id===first.semesterId}),doctor=users.docs.find(function(d){return d.id===first.doctorUid});
+      const doctorName=first.doctorName||doctor?.data().name||doctor?.data().email||'دكتور غير معروف';
+      const sessionsHtml=items.map(function(x){
+        const when=x.startedAt?.toDate?.()||x.createdAt?.toDate?.(),status=x.status==='active'?'نشطة':x.status==='ended'?'منتهية':'مغلقة';
+        return '<div class="list-item" style="padding:7px 9px;margin:5px 0;gap:7px"><div class="grow"><b style="font-size:13px">'+(when?when.toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'وقت غير متوفر')+'</b><p class="muted" style="font-size:11px;margin:2px 0">'+status+'</p></div><button class="btn small" onclick="attendanceReport(\\''+x.id+'\\')">التقرير</button><button class="btn danger small" onclick="deleteAdminAttendanceSession(\\''+x.id+'\\')">حذف</button></div>';
+      }).join('');
+      return {latest:stamp(items[0]),html:'<details style="border:1px solid var(--line);border-radius:13px;padding:9px 11px;margin:7px 0;background:var(--card)"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>'+esc(sub?.data().name||first.subjectName||'مادة')+'</b><small class="muted" style="display:block;margin-top:3px">'+esc(dep?.name||first.departmentName||'')+' · '+yearName(String(first.year))+' · '+esc(sem?.data().name||first.semesterName||'')+'</small><small class="muted">الدكتور: '+esc(doctorName)+'</small></span><span class="file-tag">'+items.length+' جلسة</span></summary><div style="margin-top:8px">'+sessionsHtml+'</div></details>'};
+    }).sort(function(a,b){return b.latest-a.latest});
+    page('<div class="crumb"><button onclick="renderHome()">الرئيسية</button> / تقارير الحضور</div><div class="section-head"><h2>جلسات الحضور</h2><span class="file-tag">'+snap.size+' جلسة</span></div><div class="actions" style="margin-bottom:10px"><button class="btn danger small" onclick="deleteAllAttendance()">حذف سجل الحضور بالكامل</button></div><div>'+(grouped.map(function(x){return x.html}).join('')||'<div class="empty">لا توجد جلسات حضور حتى الآن.</div>')+'</div>');
   }catch(e){toast(authError(e))}
 };
 window.openStudentQrScanner=async function(){
