@@ -699,6 +699,7 @@ window.ownerToggleUser=async function(uid,action){if(!isOwner()||uid===me.uid)re
   rtWrap('renderDoctor',function(){return [
     q('cems_v2_doctorAssignments','doctorUid',me.uid),
     q('cems_v2_attendanceSessions','doctorUid',me.uid),
+    q('cems_v2_attendanceRecords','doctorUid',me.uid),
     col('cems_v2_departments').orderBy('name'),
     col('cems_v2_subjects'),col('cems_v2_semesters')
   ]});
@@ -713,8 +714,9 @@ window.ownerToggleUser=async function(uid,action){if(!isOwner()||uid===me.uid)re
   rtWrap('ownerManageSemester',function(a){return [doc('cems_v2_semesters',a[0]),q('cems_v2_subjects','semesterId',a[0])]});
   rtWrap('ownerManageSubject',function(){return [doc('cems_v2_subjects',current.subject.id),scopedLectures()]});
   rtWrap('showAssignments',function(){return [col('cems_v2_doctorAssignments'),col('cems_v2_users'),col('cems_v2_subjects'),col('cems_v2_departments')]});
+  rtWrap('attendanceReport',function(a){return [doc('cems_v2_attendanceSessions',a[0]),q('cems_v2_attendanceRecords','sessionId',a[0])]});
   rtWrap('showAttendanceSessions',function(){return [
-    col('cems_v2_attendanceSessions'),col('cems_v2_subjects'),
+    col('cems_v2_attendanceSessions'),col('cems_v2_attendanceRecords'),col('cems_v2_subjects'),
     col('cems_v2_departments'),col('cems_v2_semesters'),col('cems_v2_users')
   ]});
   auth.onAuthStateChanged(function(user){if(!user){rtStop();rtStatus('ready')}});
