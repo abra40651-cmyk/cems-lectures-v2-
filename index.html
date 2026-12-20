@@ -402,7 +402,7 @@ window.showAttendanceQR=async function(sessionId,payload){
   await draw(payload);
   window.cemsQrTimer=setInterval(async function(){try{const next=await attendanceApi('rotate',{sessionId:sessionId});await draw(next.qr)}catch(e){if(window.cemsQrTimer){clearInterval(window.cemsQrTimer);window.cemsQrTimer=null;}toast(e.message||'تعذر تحديث رمز الحضور')}},4*60_000);
 };
-window.endDoctorSession=async function(id){try{await attendanceApi('end',{sessionId:id});if(window.cemsQrTimer)clearInterval(window.cemsQrTimer);toast('تم إنهاء جلسة الحضور');await renderDoctor(true)}catch(e){toast(e.message)}};
+window.endDoctorSession=async function(id){try{const out=await attendanceApi('end',{sessionId:id});if(window.cemsQrTimer)clearInterval(window.cemsQrTimer);toast(out.emailSent?'تم إنهاء الجلسة وإرسال التقرير للبريد': 'تم إنهاء الجلسة، لكن إرسال التقرير فشل: '+(out.emailError||'راجع إعدادات البريد'));await renderDoctor(true)}catch(e){toast(e.message)}};
 window.deleteDoctorSession=async function(id){if(!confirm('متأكد داير تحذف الجلسة؟ حيتحذف معاها سجل حضور الطلاب والتقرير نهائياً.'))return;try{await attendanceApi('delete',{sessionId:id});if(window.cemsQrTimer){clearInterval(window.cemsQrTimer);window.cemsQrTimer=null;}toast('تم حذف الجلسة وسجل حضورها');await renderDoctor(true)}catch(e){toast(e.message||authError(e))}};
 window.attendanceReport=async function(sessionId,fromQr=false){
   try{
