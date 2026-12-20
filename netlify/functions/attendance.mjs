@@ -174,16 +174,70 @@ async function handleRotate(user, body) {
   const snap = await ref.get();
   return json({ qr: { sessionId: ref.id, token }, tokenExpiresAt: snap.data().tokenExpiresAt.toMillis() });
 }
+async function sendAttendanceEmail(sessionId) {
+  const endpoint = String(process.env.CEMS_ATTENDANCE_REPORT_URL || '').trim();
+  const requestSecret = String(process.env.CEMS_ATTENDANCE_REPORT_SECRET || '');
+  if (!endpoint || !requestSecret) throw new Error('إعداد إرسال تقارير الحضور غير مكتمل في Netlify.');
+  const sessionSnap = await db().collection(SESSION_COLLECTION).doc(sessionId).get();
+  if (!sessionSnap.exists) throw new Error('جلسة الحضور غير موجودة عند تجهيز التقرير.');
+  const session = sessionSnap.data();
+  const recordsSnap = await db().collection(RECORD_COLLECTION).where('sessionId', '==', sessionId).get();
+  const names = recordsSnap.docs.map(doc => String(doc.data().name || 'الاسم غير متوفر').trim()).sort((a, b) => a.localeCompare(b, 'ar'));
+  const started = session.startedAt?.toDate?.() || session.createdAt?.toDate?.() || null;
+  const ended = session.endedAt?.toDate?.() || new Date();
+  const report = [
+    'تقرير حضور وغياب - CEMS',
+    'المادة: ' + String(session.subjectName || 'غير محددة'),
+    'التخصص: ' + String(session.departmentName || 'غير محدد'),
+    'السنة: ' + String(session.year || ''),
+    'الفصل: ' + String(session.semesterName || ''),
+    'الدكتور: ' + String(session.doctorName || ''),
+    'بداية الجلسة: ' + (started ? started.toLocaleString('ar-EG', { timeZone: 'Africa/Khartoum' }) : 'غير متوفر'),
+    'نهاية الجلسة: ' + ended.toLocaleString('ar-EG', { timeZone: 'Africa/Khartoum' }),
+    'عدد الحاضرين: ' + names.length,
+    '',
+    'أسماء الحاضرين:',
+    ...(names.length ? names.map((name, index) => (index + 1) + '. ' + name) : ['لا يوجد حضور مسجل.'])
+  ].join('\n');
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      secret: requestSecret,
+      subject: 'تقرير حضور - ' + String(session.subjectName || 'CEMS'),
+      report
+    })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.success !== true) throw new Error(String(result.error || 'تعذر إرسال تقرير الحضور بالبريد.'));
+}
 async function handleEnd(user, body) {
   requireRole(user, ['doctor']);
-  const ref = db().collection(SESSION_COLLECTION).doc(String(body.sessionId || ''));
-  await db().runTransaction(async tx => {
+  const sessionId = String(body.sessionId || '');
+  if (!sessionId || sessionId.length > 150) return fail('رقم الجلسة غير صالح.');
+  const ref = db().collection(SESSION_COLLECTION).doc(sessionId);
+  const shouldSend = await db().runTransaction(async tx => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw Object.assign(new Error('جلسة الحضور غير موجودة.'), { status: 404 });
-    if (snap.data().doctorUid !== user.uid) throw Object.assign(new Error('الجلسة لا تخص حسابك.'), { status: 403 });
-    tx.update(ref, { status: 'ended', endedAt: FieldValue.serverTimestamp(), tokenHash: FieldValue.delete(), tokenExpiresAt: FieldValue.delete() });
+    const session = snap.data();
+    if (session.doctorUid !== user.uid) throw Object.assign(new Error('الجلسة لا تخص حسابك.'), { status: 403 });
+    if (session.status !== 'ended') {
+      tx.update(ref, { status: 'ended', endedAt: FieldValue.serverTimestamp(), tokenHash: FieldValue.delete(), tokenExpiresAt: FieldValue.delete(), reportEmailStatus: 'sending' });
+      return true;
+    }
+    if (session.reportEmailStatus === 'sent' || session.reportEmailStatus === 'sending') return false;
+    tx.update(ref, { reportEmailStatus: 'sending' });
+    return true;
   });
-  return json({ ok: true });
+  if (!shouldSend) return json({ ok: true, emailSent: true, alreadyProcessed: true });
+  try {
+    await sendAttendanceEmail(sessionId);
+    await ref.update({ reportEmailStatus: 'sent', reportEmailSentAt: FieldValue.serverTimestamp(), reportEmailError: FieldValue.delete() });
+    return json({ ok: true, emailSent: true });
+  } catch (error) {
+    await ref.update({ reportEmailStatus: 'failed', reportEmailError: String(error?.message || 'Email delivery failed').slice(0, 300) });
+    return json({ ok: true, emailSent: false, emailError: String(error?.message || 'تعذر إرسال التقرير بالبريد.') });
+  }
 }
 async function handleDelete(user, body) {
   requireRole(user, ['owner', 'admin', 'doctor']);
