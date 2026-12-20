@@ -386,68 +386,10 @@ renderDoctor=async function(skipHistory=false){
   try{
     const snap=await db.collection('cems_v2_doctorAssignments').where('doctorUid','==',me.uid).get();
     const assignments=snap.docs.map(function(d){return Object.assign({id:d.id},d.data())}).filter(function(a){return a.active===true});
-    const [sessions,departments,subjects,semesters]=await Promise.all([
-      db.collection('cems_v2_attendanceSessions').where('doctorUid','==',me.uid).get(),
-      getDepartments(),db.collection('cems_v2_subjects').get(),db.collection('cems_v2_semesters').get()
-    ]);
-    const allSessions=sessions.docs.map(function(d){return Object.assign({id:d.id},d.data())});
-    const stamp=function(x){return x.startedAt?.toMillis?.()||x.createdAt?.toMillis?.()||0};
-    const sessionTime=function(x){const t=x.startedAt?.toDate?.()||x.createdAt?.toDate?.();return t?t.toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'الوقت غير متوفر'};
-    const groups={};
-    allSessions.forEach(function(x){const key=[x.subjectId||'unknown',x.departmentId||'',String(x.year||''),x.semesterId||'',x.doctorUid||''].join('|');(groups[key]||(groups[key]=[])).push(x)});
-    const history=Object.keys(groups).map(function(key){
-      const items=groups[key].sort(function(a,b){return stamp(b)-stamp(a)}),first=items[0];
-      const sub=subjects.docs.find(function(d){return d.id===first.subjectId}),dep=departments.find(function(d){return d.id===first.departmentId}),sem=semesters.docs.find(function(d){return d.id===first.semesterId});
-      const rows=items.map(function(x){
-        const active=x.status==='active',status=active?'مفتوحة':x.status==='ended'?'منتهية':'مغلقة';
-        return '<div class="list-item" style="padding:7px 9px;margin:5px 0;gap:7px"><div class="grow"><b style="font-size:13px">جلسة · '+sessionTime(x)+'</b><p class="muted" style="font-size:11px;margin:2px 0">'+status+'</p></div>'+(active?'<button class="btn small" onclick="showDoctorSession(\''+x.id+'\')">QR</button>':'')+'<button class="btn ghost small" onclick="attendanceReport(\''+x.id+'\')">التقرير</button><button class="btn danger small" onclick="deleteDoctorSession(\''+x.id+'\')">حذف</button></div>';
-      }).join('');
-      return {last:stamp(items[0]),html:'<details style="border:1px solid var(--line);border-radius:13px;padding:9px 11px;margin:7px 0;background:var(--card)"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>'+esc(sub?.data().name||first.subjectName||'مادة')+'</b><small class="muted" style="display:block;margin-top:3px">'+esc(dep?.name||first.departmentName||'')+' · '+yearName(String(first.year))+' · '+esc(sem?.data().name||first.semesterName||'')+'</small><small class="muted">الدكتور: '+esc(first.doctorName||profile.name||me.email)+'</small></span><span class="file-tag">'+items.length+' جلسة</span><button class="btn danger small" onclick="deleteAttendanceGroup(\''+first.subjectId+'\',\''+first.doctorUid+'\',\''+first.departmentId+'\',\''+String(first.year)+'\',\''+first.semesterId+'\')">حذف المجموعة</button></summary><div style="margin-top:8px">'+rows+'</div></details>'};
-    }).sort(function(a,b){return b.last-a.last}).map(function(x){return x.html}).join('');
-    page(hero('مساحة الدكتور','المواد المسندة ليك وجلسات تسجيل الحضور.', '<span class="chip">'+esc(profile.name||me.email)+'</span><span class="chip">'+assignments.length+' مادة مسندة</span>')+
-      '<div class="section-head"><h2>المواد المسندة ليك</h2></div><div class="list">'+(assignments.map(function(a){const dep=departments.find(function(d){return d.id===a.departmentId});const sub=subjects.docs.find(function(d){return d.id===a.subjectId});return '<div class="list-item"><div class="tile-icon">▣</div><div class="grow"><b>'+esc(sub?.data().name||'مادة')+'</b><p>'+esc(dep?.name||'تخصص')+' · '+yearName(String(a.year))+'</p></div><div class="actions"><button class="btn secondary small" onclick="openDoctorLectures(\''+a.id+'\')">المحاضرات</button><button class="btn small" onclick="startDoctorAttendance(\''+a.id+'\')">بدء جلسة جديدة</button></div></div>'}).join('')||'<div class="empty">ما عندك مواد مسندة حالياً. راجع الإدارة.</div>')+'</div>'+
-      '<div class="section-head"><h2>سجل جلسات الحضور</h2><span class="file-tag">'+allSessions.length+' جلسة</span></div>'+(history||'<div class="empty">ما في جلسات حضور محفوظة لحدي هسي.</div>'),false,skipHistory);
+    const [departments,subjects]=await Promise.all([getDepartments(),db.collection('cems_v2_subjects').get()]);
+    page(hero('مساحة الدكتور','المواد المسندة ليك وإدارة المحاضرات وجلسات الحضور.', '<span class="chip">'+esc(profile.name||me.email)+'</span><span class="chip">'+assignments.length+' مادة مسندة</span>')+
+      '<div class="section-head"><h2>المواد المسندة ليك</h2></div><div class="list">'+(assignments.map(function(a){const dep=departments.find(function(d){return d.id===a.departmentId});const sub=subjects.docs.find(function(d){return d.id===a.subjectId});return '<div class="list-item"><div class="tile-icon">▣</div><div class="grow"><b>'+esc(sub?.data().name||'مادة')+'</b><p>'+esc(dep?.name||'تخصص')+' · '+yearName(String(a.year))+'</p></div><div class="actions"><button class="btn secondary small" onclick="openDoctorLectures(\''+a.id+'\')">المحاضرات</button><button class="btn small" onclick="startDoctorAttendance(\''+a.id+'\')">بدء جلسة جديدة</button></div></div>'}).join('')||'<div class="empty">ما عندك مواد مسندة حالياً. راجع الإدارة.</div>')+'</div>');
   }catch(e){toast(authError(e))}
-};
-window.openUserRoleAssignment=async function(){
-  if(!isOwner())return toast('تعيين الأدوار للمالك فقط');
-  const users=await db.collection('cems_v2_users').get();
-  const candidates=users.docs.filter(function(d){return d.data().role!=='owner'&&d.data().role!=='leader'});
-  modal('<h3>تعيين صلاحية حساب</h3><form id="roleForm"><div class="field"><label>حساب المستخدم</label><select id="roleUid" required><option value="">اختار الحساب</option>'+candidates.map(function(d){const u=d.data();return '<option value="'+d.id+'">'+esc(u.name||u.email||d.id)+' — '+esc(u.email||'')+' ('+esc(u.role)+')</option>'}).join('')+'</select></div><div class="field"><label>الدور الجديد</label><select id="roleValue"><option value="student">طالب</option><option value="doctor">دكتور</option><option value="admin">إدارة</option></select></div><button class="btn" style="width:100%">حفظ الصلاحية</button></form><div class="notice">تغيير الدور لا يحذف بيانات الحساب. حسابات الليدر القديمة مستثناة من التغيير التلقائي.</div>');
-  $('#roleForm').onsubmit=async function(e){e.preventDefault();if(!isOwner())return toast('تعيين الأدوار للمالك فقط');const uid=$('#roleUid').value,role=$('#roleValue').value;try{const ref=db.collection('cems_v2_users').doc(uid),old=(await ref.get()).data()||{};const patch={role:role,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};if(role!=='student'){patch.departmentId=firebase.firestore.FieldValue.delete();patch.year=firebase.firestore.FieldValue.delete()}await ref.update(patch);closeModal();toast('تم تحديث صلاحية الحساب');renderOwner()}catch(e){toast(authError(e))}};
-};
-window.showAssignments=async function(){
-  const q=await db.collection('cems_v2_doctorAssignments').get(),users=await db.collection('cems_v2_users').get(),subs=await db.collection('cems_v2_subjects').get(),deps=await getDepartments();
-  const rows=q.docs.map(function(d){const a=d.data(),u=users.docs.find(function(x){return x.id===a.doctorUid}),s=subs.docs.find(function(x){return x.id===a.subjectId}),dep=deps.find(function(x){return x.id===a.departmentId});return '<div class="list-item"><div class="grow"><b>'+esc(u?.data().name||u?.data().email||a.doctorUid)+'</b><p>'+esc(s?.data().name||'مادة')+' · '+esc(dep?.name||'تخصص')+' · '+yearName(String(a.year))+'</p></div><span class="file-tag">'+(a.active?'نشط':'موقوف')+'</span><button class="btn ghost small" onclick="toggleDoctorAssignment(\''+d.id+'\','+(!a.active)+')">'+(a.active?'إيقاف':'تفعيل')+'</button></div>'}).join('');
-  page('<div class="crumb"><button onclick="renderHome()">الرئيسية</button> / تعيينات الدكاترة</div><div class="section-head"><h2>تعيينات الدكاترة</h2><button class="btn small" onclick="openRoleAssignment()">إسناد مادة</button></div><div class="list">'+(rows||'<div class="empty">لا توجد تعيينات.</div>')+'</div>');
-};
-window.toggleDoctorAssignment=async function(id,active){try{await db.collection('cems_v2_doctorAssignments').doc(id).update({active:active,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});toast('تم تحديث التعيين');showAssignments()}catch(e){toast(authError(e))}};
-window.openRoleAssignment=async function(){
-  if(!isOwner()&&!isAdmin())return toast('ما عندك صلاحية');
-  const [users,deps,sems,subs]=await Promise.all([db.collection('cems_v2_users').get(),getDepartments(),db.collection('cems_v2_semesters').get(),db.collection('cems_v2_subjects').get()]);
-  const doctors=users.docs.filter(function(d){return d.data().role==='doctor'&&d.data().status!=='disabled'});
-  modal('<h3>إسناد مادة لدكتور</h3><form id="assignForm"><div class="field"><label>الدكتور</label><select id="asDoctor" required><option value="">اختار الدكتور</option>'+doctors.map(function(d){return '<option value="'+d.id+'">'+esc(d.data().name||d.data().email||d.id)+'</option>'}).join('')+'</select></div><div class="field"><label>التخصص</label><select id="asDept" required><option value="">اختار التخصص</option>'+deps.map(function(d){return '<option value="'+d.id+'">'+esc(d.name)+'</option>'}).join('')+'</select></div><div class="field"><label>السنة</label><select id="asYear"><option value="1">الأولى</option><option value="2">الثانية</option></select></div><div class="field"><label>الفصل</label><select id="asSem" required></select></div><div class="field"><label>المادة</label><select id="asSubject" required></select></div><button class="btn" style="width:100%">حفظ التعيين</button></form>');
-  function updateSem(){const d=$('#asDept').value,y=$('#asYear').value,items=sems.docs.filter(function(x){const z=x.data();return z.departmentId===d&&String(z.year)===y});$('#asSem').innerHTML=items.map(function(x){return '<option value="'+x.id+'">'+esc(x.data().name)+'</option>'}).join('');updateSubjects()}
-  function updateSubjects(){const id=$('#asSem').value,items=subs.docs.filter(function(x){return x.data().semesterId===id});$('#asSubject').innerHTML=items.map(function(x){return '<option value="'+x.id+'">'+esc(x.data().name)+'</option>'}).join('')}
-  $('#asDept').onchange=updateSem;$('#asYear').onchange=updateSem;$('#asSem').onchange=updateSubjects;updateSem();
-  $('#assignForm').onsubmit=async function(e){e.preventDefault();try{const doctorUid=$('#asDoctor').value,subjectId=$('#asSubject').value,semesterId=$('#asSem').value,departmentId=$('#asDept').value,year=$('#asYear').value;if(!subjectId||!semesterId)throw new Error('ما في مواد متاحة للاختيار');const id=doctorUid+'_'+subjectId,ref=db.collection('cems_v2_doctorAssignments').doc(id),old=await ref.get(),data={doctorUid:doctorUid,departmentId:departmentId,year:year,semesterId:semesterId,subjectId:subjectId,active:true};if(old.exists){data.updatedAt=firebase.firestore.FieldValue.serverTimestamp();await ref.update({departmentId:departmentId,year:year,semesterId:semesterId,active:true,updatedAt:data.updatedAt})}else{data.createdAt=firebase.firestore.FieldValue.serverTimestamp();data.createdBy=me.uid;await ref.set(data)}closeModal();toast('تم إسناد المادة للدكتور');if(isOwner())renderOwner();else showAssignments()}catch(e){toast(authError(e))}};
-};
-window.openDoctorLectures=async function(assignmentId){
-  try{
-    const assignmentSnap=await db.collection('cems_v2_doctorAssignments').doc(assignmentId).get();
-    if(!assignmentSnap.exists)throw new Error('تعيين المادة غير موجود');
-    const a=assignmentSnap.data();
-    if(a.doctorUid!==me.uid||a.active!==true)throw new Error('ما عندك صلاحية لإدارة المادة دي');
-    const [subjectSnap,semesterSnap]=await Promise.all([
-      db.collection('cems_v2_subjects').doc(a.subjectId).get(),
-      db.collection('cems_v2_semesters').doc(a.semesterId).get()
-    ]);
-    if(!subjectSnap.exists||!semesterSnap.exists)throw new Error('المادة أو الفصل الدراسي غير موجود');
-    current.semester=Object.assign({id:a.semesterId},semesterSnap.data());
-    current.subject=Object.assign({id:a.subjectId},subjectSnap.data());
-    current.doctorAssignmentId=assignmentId;
-    await manageSubject(a.subjectId);
-  }catch(e){toast(e.message||authError(e))}
 };
 window.startDoctorAttendance=async function(assignmentId){try{const out=await attendanceApi('start',{assignmentId:assignmentId});await showAttendanceQR(out.sessionId,out.qr)}catch(e){toast(e.message)}};
 window.showDoctorSession=async function(sessionId){try{const snap=await db.collection('cems_v2_attendanceSessions').doc(sessionId).get();if(!snap.exists)return toast('الجلسة غير موجودة');if(snap.data().status!=='active')return toast('الجلسة منتهية بالفعل');const out=await attendanceApi('rotate',{sessionId:sessionId});await showAttendanceQR(sessionId,out.qr)}catch(e){toast(e.message)}};
