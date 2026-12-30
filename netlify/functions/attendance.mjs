@@ -110,11 +110,13 @@ async function sendReport(report,email) {
 async function endSession(user,b) {
   role(user,['doctor']);
   const ref=db().collection(SESSIONS).doc(String(b.sessionId||''));
-  await db().runTransaction(async tx=>{const snap=await tx.get(ref);if(!snap.exists)throw Object.assign(new Error('الجلسة غير موجودة.'),{status:404});if(snap.data().doctorUid!==user.uid)throw Object.assign(new Error('الجلسة لا تخصك.'),{status:403});if(snap.data().status==='ended')return;tx.update(ref,{status:'ended',endedAt:FieldValue.serverTimestamp(),tokenHash:FieldValue.delete(),tokenExpiresAt:FieldValue.delete()});});
+  let alreadyEnded=false;
+  await db().runTransaction(async tx=>{const snap=await tx.get(ref);if(!snap.exists)throw Object.assign(new Error('الجلسة غير موجودة.'),{status:404});if(snap.data().doctorUid!==user.uid)throw Object.assign(new Error('الجلسة لا تخصك.'),{status:403});if(snap.data().status==='ended'){alreadyEnded=true;return;}tx.update(ref,{status:'ended',endedAt:FieldValue.serverTimestamp(),tokenHash:FieldValue.delete(),tokenExpiresAt:FieldValue.delete()});});
+  if(alreadyEnded)return json({ok:true,reportEmailSent:false,mailReason:'already_ended'});
   const report=await getReport(ref.id);
   const email=clean(user.reportEmail||'',254);
   if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({ok:true,reportEmailSent:false,mailReason:'invalid_email'});
-  try { const mail=email?await sendReport(report,email):{sent:false,reason:'email_not_set'}; return json({ok:true,reportEmailSent:mail.sent,mailReason:mail.reason||null}); }
+  try { const mail=email?await sendReport(report,email):{sent:false,reason:'email_not_set'}; if(mail.sent)await ref.update({reportEmailSentAt:FieldValue.serverTimestamp()}); return json({ok:true,reportEmailSent:mail.sent,mailReason:mail.reason||null}); }
   catch(e){console.error('CEMS attendance email failed:',e.message);return json({ok:true,reportEmailSent:false,mailReason:'send_failed'});}
 }
 async function deleteSession(user,b) {
