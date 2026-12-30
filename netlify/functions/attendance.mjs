@@ -55,7 +55,7 @@ async function signedIn(req) {
   if(user.status==='disabled') throw Object.assign(new Error('هذا الحساب معطّل.'),{status:403});
   return user;
 }
-function role(user, expected) { if(!expected.includes(user.role)) throw Object.assign(new Error('ما عندك صلاحية للعملية دي.'),{status:403}); }
+function role(user, expected) { if(user.owner && expected.includes('doctor')) return; if(!expected.includes(user.role)) throw Object.assign(new Error('ما عندك صلاحية للعملية دي.'),{status:403}); }
 function clean(v,max=120){return String(v??'').trim().replace(/\s+/g,' ').slice(0,max);}
 function validYear(v){const y=clean(v,40);return y.length>0;}
 async function startSession(user,b) {
