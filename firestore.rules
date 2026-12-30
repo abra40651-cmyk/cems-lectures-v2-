@@ -48,8 +48,9 @@ service cloud.firestore {
         request.resource.data.subject.size() > 0 &&
         request.resource.data.subject.size() <= 120 &&
         request.resource.data.active == true;
-      allow update, delete: if doctor() && resource.data.doctorUid == request.auth.uid &&
+      allow update: if doctor() && resource.data.doctorUid == request.auth.uid &&
         request.resource.data.doctorUid == request.auth.uid;
+      allow delete: if doctor() && resource.data.doctorUid == request.auth.uid;
     }
 
     match /cems_v2_attendanceSessions/{sessionId} {
