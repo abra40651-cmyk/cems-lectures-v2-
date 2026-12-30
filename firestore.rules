@@ -7,7 +7,6 @@ service cloud.firestore {
     function me() { return get(userPath(request.auth.uid)).data; }
     function activeUser() { return hasUser() && (!('status' in me()) || me().status != 'disabled'); }
     function owner() { return signed() && request.auth.token.email == 'abra40651@gmail.com'; }
-    function doctor() { return activeUser() && me().role == 'doctor'; }
     function student() { return activeUser() && me().role == 'student'; }
 
     match /cems_v2_users/{uid} {
@@ -24,46 +23,19 @@ service cloud.firestore {
         request.resource.data.status == 'active' &&
         request.auth.token.email_verified == true;
       allow update: if (owner() && (resource.data.role != 'owner' || request.resource.data.role == 'owner')) ||
-        (doctor() && request.auth.uid == uid &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reportEmail','updatedAt']) &&
-          request.resource.data.reportEmail is string &&
-          request.resource.data.reportEmail.size() <= 254 &&
-          request.resource.data.role == resource.data.role) ||
         (student() && request.auth.uid == uid &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone','updatedAt']) &&
           request.resource.data.role == resource.data.role);
       allow delete: if owner() && uid != request.auth.uid && resource.data.role != 'owner';
     }
 
-    match /cems_v2_doctorCourses/{courseId} {
-      allow read: if owner() || (doctor() && resource.data.doctorUid == request.auth.uid);
-      allow create: if doctor() &&
-        request.resource.data.doctorUid == request.auth.uid &&
-        request.resource.data.keys().hasAll(['doctorUid','department','year','subject','active','createdAt','updatedAt']) &&
-        request.resource.data.department is string &&
-        request.resource.data.department.size() > 0 &&
-        request.resource.data.department.size() <= 100 &&
-        request.resource.data.year is string &&\n        request.resource.data.year.size() > 0 &&\n        request.resource.data.year.size() <= 40 &&
-        request.resource.data.subject is string &&
-        request.resource.data.subject.size() > 0 &&
-        request.resource.data.subject.size() <= 120 &&
-        request.resource.data.active == true;
-      allow update: if doctor() && resource.data.doctorUid == request.auth.uid &&
-        request.resource.data.doctorUid == request.auth.uid;
-      allow delete: if doctor() && resource.data.doctorUid == request.auth.uid;
-    }
-
+    // Attendance data is server-only and is deleted after successful email delivery.
     match /cems_v2_attendanceSessions/{sessionId} {
-      allow read: if owner() || (doctor() && resource.data.doctorUid == request.auth.uid);
-      allow write: if false;
+      allow read, write: if false;
     }
     match /cems_v2_attendanceRecords/{recordId} {
-      allow read: if owner() ||
-        (doctor() && resource.data.doctorUid == request.auth.uid) ||
-        (student() && resource.data.uid == request.auth.uid);
-      allow write: if false;
+      allow read, write: if false;
     }
-
     match /{document=**} { allow read, write: if false; }
   }
 }
