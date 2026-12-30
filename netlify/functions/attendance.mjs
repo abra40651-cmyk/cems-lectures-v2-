@@ -41,12 +41,19 @@ function clean(v,max=120){return String(v??'').trim().replace(/\s+/g,' ').slice(
 function validYear(v){const y=clean(v,40);return y.length>0;}
 async function startSession(user,b) {
   role(user,['doctor']);
-  const department=clean(b.department,100), year=clean(b.year,40), subject=clean(b.subject,120), lectureTitle=clean(b.lectureTitle,180), reportEmail=clean(b.reportEmail,254);
+  const department=clean(b.department,100), year=clean(b.year,40), subject=clean(b.subject,120), lectureTitle=clean(b.lectureTitle,180);
   if(!department||!year||!subject||!lectureTitle) return fail('أكمل بيانات التخصص والسنة والمادة وعنوان المحاضرة.');
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reportEmail)) return fail('أدخل بريداً إلكترونياً صحيحاً لاستلام التقرير.');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean(user.reportEmail,254))) return fail('احفظ بريد استلام صحيحاً من إعدادات الدكتور أولاً.');
   const token=newToken(), now=Date.now(), ref=db().collection(SESSIONS).doc();
   await ref.create({doctorUid:user.uid,doctorName:clean(user.name,120),department,year,subject,lectureTitle,reportEmail,status:'active',tokenHash:sha(token),tokenExpiresAt:Timestamp.fromMillis(now+TOKEN_TTL_MS),startedAt:FieldValue.serverTimestamp(),createdAt:FieldValue.serverTimestamp()});
   return json({sessionId:ref.id,qr:{sessionId:ref.id,token},tokenExpiresAt:now+TOKEN_TTL_MS});
+}
+async function setReportEmail(user,b) {
+  role(user,['doctor']);
+  const reportEmail=clean(b.reportEmail,254).toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reportEmail)) return fail('أدخل بريداً إلكترونياً صحيحاً.');
+  await db().collection('cems_v2_users').doc(user.uid).update({reportEmail,reportEmailUpdatedAt:FieldValue.serverTimestamp()});
+  return json({ok:true,reportEmail});
 }
 async function rotate(user,b) {
   role(user,['doctor']);
@@ -105,7 +112,7 @@ async function endSession(user,b) {
   if(s.status==='active') await ref.update({status:'ended',endedAt:FieldValue.serverTimestamp(),tokenHash:FieldValue.delete(),tokenExpiresAt:FieldValue.delete()});
   const current=(await ref.get()).data();
   if(current.reportEmailSentAt){await purgeSession(id);return json({ok:true,reportEmailSent:true,cleaned:true});}
-  const report=await getReport(id), email=clean(current.reportEmail,254);
+  const report=await getReport(id), email=clean(user.reportEmail,254);
   if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ok:true,reportEmailSent:false,mailReason:'email_not_set'});
   try {
     const mail=await sendReport(report,email);
@@ -120,6 +127,7 @@ export default async request=>{
     if(!body||typeof body!=='object'||Array.isArray(body))return fail('بيانات الطلب غير صحيحة.');
     switch(body.action) {
       case 'start':return await startSession(user,body);
+      case 'setReportEmail':return await setReportEmail(user,body);
       case 'rotate':return await rotate(user,body);
       case 'end':return await endSession(user,body);
       case 'scan':return await scan(user,body);
