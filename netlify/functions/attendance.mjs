@@ -9,6 +9,24 @@ const COURSES = 'cems_v2_doctorCourses';
 const SESSIONS = 'cems_v2_attendanceSessions';
 const RECORDS = 'cems_v2_attendanceRecords';
 const TOKEN_TTL_MS = 5 * 60_000;
+function mailer() {
+  const host=process.env.SMTP_HOST||'smtp.gmail.com', port=Number(process.env.SMTP_PORT||465);
+  const user=process.env.SMTP_USER, pass=String(process.env.SMTP_PASS||'').replace(/\\s/g,'');
+  if(!user||!pass) throw Object.assign(new Error('إعدادات Gmail SMTP غير مكتملة.'),{status:503});
+  return nodemailer.createTransport({host,port,secure:port===465,auth:{user,pass}});
+}
+function mailFrom(){const address=process.env.SMTP_FROM_EMAIL||process.env.SMTP_USER;const name=process.env.SMTP_FROM_NAME||'جامعة CEMS';if(!address)throw new Error('SMTP_FROM_EMAIL غير مضبوط.');return {address,name};}
+async function sendVerificationRequest(req) {
+  const token=(req.headers.get('authorization')||'').replace(/^Bearer\\s+/i,'');
+  if(!token) throw Object.assign(new Error('سجّل الدخول أولاً.'),{status:401});
+  const claims=await auth().verifyIdToken(token), account=await auth().getUser(claims.uid);
+  if(!account.email) throw Object.assign(new Error('الحساب لا يحتوي على بريد إلكتروني.'),{status:400});
+  if(account.emailVerified) return json({ok:true,alreadyVerified:true});
+  const link=await auth().generateEmailVerificationLink(account.email);
+  const html='<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.9;color:#172033"><h2>تأكيد البريد الإلكتروني</h2><p>مرحباً بك في بوابة حضور جامعة CEMS.</p><p>اضغط الرابط أدناه لتأكيد بريدك الإلكتروني:</p><p><a href="'+htmlEscape(link)+'" style="display:inline-block;background:#2457a7;color:#fff;padding:12px 22px;border-radius:9px;text-decoration:none">تأكيد البريد الإلكتروني</a></p><p>إذا لم تنشئ هذا الحساب، يمكنك تجاهل الرسالة.</p><p>جامعة CEMS</p></div>';
+  await mailer().sendMail({from:mailFrom(),to:account.email,subject:'تأكيد البريد الإلكتروني - جامعة CEMS',html,text:'لتأكيد بريدك الإلكتروني افتح الرابط التالي: '+link});
+  return json({ok:true});
+}
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const fail = (message, status = 400) => json({ error: message }, status);
 const sha = value => createHash('sha256').update(value).digest('hex');
@@ -89,12 +107,10 @@ function dateTime(value) {
 }
 function htmlEscape(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function sendReport(report,email) {
-  const apiKey=process.env.RESEND_API_KEY, from=process.env.ATTENDANCE_FROM_EMAIL;
-  if(!apiKey||!from) return {sent:false,reason:'mail_not_configured'};
+  if(!process.env.SMTP_USER||!process.env.SMTP_PASS) return {sent:false,reason:'mail_not_configured'};
   const rows=report.present.map((p,i)=>'<tr><td style="padding:10px;border-bottom:1px solid #e8edf5;color:#64748b">'+(i+1)+'</td><td style="padding:10px;border-bottom:1px solid #e8edf5;font-weight:600">'+htmlEscape(p.name)+'</td></tr>').join('');
   const html='<div dir="rtl" style="font-family:Arial,sans-serif;background:#f4f7fb;padding:24px;color:#172033"><div style="max-width:680px;margin:auto;background:#fff;border:1px solid #e5eaf2;border-radius:18px;overflow:hidden"><div style="background:#173b68;color:#fff;padding:24px"><div style="font-size:13px;opacity:.85">جامعة CEMS</div><h2 style="margin:8px 0">تقرير حضور المحاضرة</h2><p style="margin:0;opacity:.9">السلام عليكم، تجدون أدناه تقرير جلسة الحضور.</p></div><div style="padding:22px"><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><td style="padding:8px;color:#64748b">المادة</td><td style="padding:8px;font-weight:bold">'+htmlEscape(report.subject)+'</td></tr><tr><td style="padding:8px;color:#64748b">التخصص</td><td style="padding:8px">'+htmlEscape(report.department)+'</td></tr><tr><td style="padding:8px;color:#64748b">السنة</td><td style="padding:8px">'+htmlEscape(report.year)+'</td></tr><tr><td style="padding:8px;color:#64748b">عنوان المحاضرة</td><td style="padding:8px">'+htmlEscape(report.lectureTitle)+'</td></tr><tr><td style="padding:8px;color:#64748b">الدكتور</td><td style="padding:8px">'+htmlEscape(report.doctorName)+'</td></tr><tr><td style="padding:8px;color:#64748b">تاريخ ووقت إغلاق الجلسة (السودان)</td><td style="padding:8px">'+htmlEscape(dateTime(report.endedAt))+'</td></tr></table><h3 style="margin:22px 0 8px">الحاضرون — '+report.presentCount+'</h3><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:right;padding:10px;background:#f2f5fa">م</th><th style="text-align:right;padding:10px;background:#f2f5fa">الاسم الرباعي</th></tr></thead><tbody>'+rows+'</tbody></table><p style="margin-top:24px;color:#64748b;font-size:12px">معرّف الجلسة: '+htmlEscape(report.sessionId)+'</p><p style="text-align:center;margin:24px 0 0;color:#173b68;font-weight:bold">جامعة CEMS — شؤون الطلاب</p></div></div></div>';
-  const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+apiKey,'content-type':'application/json'},body:JSON.stringify({from,to:[email],subject:'تقرير حضور - '+report.subject+' - السنة '+report.year+' - '+dateTime(report.endedAt),html})});
-  if(!response.ok){const body=await response.json().catch(()=>({}));throw Object.assign(new Error(body.message||'تعذر إرسال تقرير البريد.'),{status:502});}
+  await mailer().sendMail({from:mailFrom(),to:email,subject:'تقرير حضور - '+report.subject+' - السنة '+report.year+' - '+dateTime(report.endedAt),html});
   return {sent:true};
 }
 async function purgeSession(sessionId) {
@@ -123,8 +139,10 @@ async function endSession(user,b) {
 export default async request=>{
   try {
     if(request.method!=='POST')return fail('طريقة الطلب غير مدعومة.',405);
-    const user=await signedIn(request), body=await request.json();
+    const body=await request.json();
     if(!body||typeof body!=='object'||Array.isArray(body))return fail('بيانات الطلب غير صحيحة.');
+    if(body.action==='sendVerification') return await sendVerificationRequest(request);
+    const user=await signedIn(request);
     switch(body.action) {
       case 'start':return await startSession(user,body);
       case 'setReportEmail':return await setReportEmail(user,body);
