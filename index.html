@@ -43,7 +43,7 @@ async function ensureProfile(user){const ref=db.collection('cems_v2_users').doc(
 async function api(action,data={}){const token=await me.getIdToken(true),res=await fetch('/.netlify/functions/attendance',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({action,...data})});const out=await res.json().catch(()=>({}));if(!res.ok)throw Error(out.error||'تعذر تنفيذ الطلب.');return out}
 function homeShell(title,sub){return '<section class="hero"><h1>'+title+'</h1><p>'+sub+'</p></section>'}
 async function render(){if(!profile)return; $('logout').classList.remove('hidden');$('authView').classList.add('hidden');$('app').classList.remove('hidden');if(profile.status==='disabled'){await auth.signOut();return}
- if(profile.role==='doctor'){await renderDoctor();return}
+ if(profile.role==='doctor'||profile.role==='owner'){await renderDoctor();return}
  if(profile.role==='student'){renderStudent();return}
  show(homeShell('الحساب غير مفعّل','هذا الحساب ليس طالباً أو دكتوراً. تواصل مع مسؤول النظام.')+'<section class="card"><p class="muted">يجب تعيين نوع الحساب إلى طالب أو دكتور قبل استخدام بوابة الحضور.</p></section>');
 }
