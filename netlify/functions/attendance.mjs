@@ -38,7 +38,7 @@ async function signedIn(req) {
 }
 function role(user, expected) { if(!expected.includes(user.role)) throw Object.assign(new Error('ما عندك صلاحية للعملية دي.'),{status:403}); }
 function clean(v,max=120){return String(v??'').trim().replace(/\s+/g,' ').slice(0,max);}
-function validYear(v){return ['1','2','3','4','5'].includes(String(v));}
+function validYear(v){const y=clean(v,40);return y.length>0;}
 async function getCourse(user,id) {
   const ref=db().collection(COURSES).doc(String(id||''));
   const snap=await ref.get();
