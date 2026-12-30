@@ -39,30 +39,13 @@ async function signedIn(req) {
 function role(user, expected) { if(!expected.includes(user.role)) throw Object.assign(new Error('ما عندك صلاحية للعملية دي.'),{status:403}); }
 function clean(v,max=120){return String(v??'').trim().replace(/\s+/g,' ').slice(0,max);}
 function validYear(v){const y=clean(v,40);return y.length>0;}
-async function getCourse(user,id) {
-  const ref=db().collection(COURSES).doc(String(id||''));
-  const snap=await ref.get();
-  if(!snap.exists) throw Object.assign(new Error('المادة غير موجودة.'),{status:404});
-  if(snap.data().doctorUid!==user.uid) throw Object.assign(new Error('المادة لا تخص حسابك.'),{status:403});
-  return {ref,data:snap.data()};
-}
-async function createCourse(user,b) {
-  role(user,['doctor']);
-  const department=clean(b.department,100), year=clean(b.year,20), subject=clean(b.subject,120);
-  if(!department||!year||!subject) return fail('أدخل التخصص والسنة واسم المادة.');
-  if(!validYear(year)) return fail('السنة الدراسية غير صحيحة.');
-  const data={doctorUid:user.uid,doctorName:clean(user.name,120),department,year,subject,active:true,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()};
-  const ref=await db().collection(COURSES).add(data);
-  return json({ok:true,courseId:ref.id});
-}
 async function startSession(user,b) {
   role(user,['doctor']);
-  const {data:course}=await getCourse(user,b.courseId);
-  if(course.active!==true) throw Object.assign(new Error('المادة موقوفة.'),{status:403});
-  const lectureTitle=clean(b.lectureTitle,180);
-  if(!lectureTitle) return fail('اكتب عنوان المحاضرة.');
+  const department=clean(b.department,100), year=clean(b.year,40), subject=clean(b.subject,120), lectureTitle=clean(b.lectureTitle,180), reportEmail=clean(b.reportEmail,254);
+  if(!department||!year||!subject||!lectureTitle) return fail('أكمل بيانات التخصص والسنة والمادة وعنوان المحاضرة.');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reportEmail)) return fail('أدخل بريداً إلكترونياً صحيحاً لاستلام التقرير.');
   const token=newToken(), now=Date.now(), ref=db().collection(SESSIONS).doc();
-  await ref.create({doctorUid:user.uid,doctorName:clean(user.name,120),courseId:String(b.courseId),department:course.department,year:String(course.year),subject:course.subject,lectureTitle,status:'active',tokenHash:sha(token),tokenExpiresAt:Timestamp.fromMillis(now+TOKEN_TTL_MS),startedAt:FieldValue.serverTimestamp(),createdAt:FieldValue.serverTimestamp()});
+  await ref.create({doctorUid:user.uid,doctorName:clean(user.name,120),department,year,subject,lectureTitle,reportEmail,status:'active',tokenHash:sha(token),tokenExpiresAt:Timestamp.fromMillis(now+TOKEN_TTL_MS),startedAt:FieldValue.serverTimestamp(),createdAt:FieldValue.serverTimestamp()});
   return json({sessionId:ref.id,qr:{sessionId:ref.id,token},tokenExpiresAt:now+TOKEN_TTL_MS});
 }
 async function rotate(user,b) {
@@ -107,49 +90,39 @@ async function sendReport(report,email) {
   if(!response.ok){const body=await response.json().catch(()=>({}));throw Object.assign(new Error(body.message||'تعذر إرسال تقرير البريد.'),{status:502});}
   return {sent:true};
 }
+async function purgeSession(sessionId) {
+  const d=db(), ref=d.collection(SESSIONS).doc(sessionId);
+  const rs=await d.collection(RECORDS).where('sessionId','==',sessionId).get();
+  for(let i=0;i<rs.docs.length;i+=450){const batch=d.batch();rs.docs.slice(i,i+450).forEach(x=>batch.delete(x.ref));await batch.commit();}
+  await ref.delete();
+}
 async function endSession(user,b) {
   role(user,['doctor']);
-  const ref=db().collection(SESSIONS).doc(String(b.sessionId||''));
-  let alreadyEnded=false;
-  await db().runTransaction(async tx=>{const snap=await tx.get(ref);if(!snap.exists)throw Object.assign(new Error('الجلسة غير موجودة.'),{status:404});if(snap.data().doctorUid!==user.uid)throw Object.assign(new Error('الجلسة لا تخصك.'),{status:403});if(snap.data().status==='ended'){alreadyEnded=true;return;}tx.update(ref,{status:'ended',endedAt:FieldValue.serverTimestamp(),tokenHash:FieldValue.delete(),tokenExpiresAt:FieldValue.delete()});});
-  if(alreadyEnded)return json({ok:true,reportEmailSent:false,mailReason:'already_ended'});
-  const report=await getReport(ref.id);
-  const email=clean(user.reportEmail||'',254);
-  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({ok:true,reportEmailSent:false,mailReason:'invalid_email'});
-  try { const mail=email?await sendReport(report,email):{sent:false,reason:'email_not_set'}; if(mail.sent)await ref.update({reportEmailSentAt:FieldValue.serverTimestamp()}); return json({ok:true,reportEmailSent:mail.sent,mailReason:mail.reason||null}); }
-  catch(e){console.error('CEMS attendance email failed:',e.message);return json({ok:true,reportEmailSent:false,mailReason:'send_failed'});}
-}
-async function deleteSession(user,b) {
-  role(user,['doctor']);
   const id=clean(b.sessionId,150), ref=db().collection(SESSIONS).doc(id), snap=await ref.get();
-  if(!snap.exists) return json({ok:true});
-  if(snap.data().doctorUid!==user.uid)throw Object.assign(new Error('الجلسة لا تخصك.'),{status:403});
-  const rs=await db().collection(RECORDS).where('sessionId','==',id).get();
-  for(let i=0;i<rs.docs.length;i+=450){const batch=db().batch();rs.docs.slice(i,i+450).forEach(d=>batch.delete(d.ref));await batch.commit();}
-  await ref.delete();return json({ok:true});
-}
-async function updateReportEmail(user,b) {
-  role(user,['doctor']);
-  const email=clean(b.email,254);
-  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return fail('البريد الإلكتروني غير صحيح.');
-  await db().collection('cems_v2_users').doc(user.uid).update({reportEmail:email,updatedAt:FieldValue.serverTimestamp()});
-  return json({ok:true});
+  if(!snap.exists) throw Object.assign(new Error('الجلسة غير موجودة أو تم إرسال تقريرها وحذفها.'),{status:404});
+  const s=snap.data();
+  if(s.doctorUid!==user.uid) throw Object.assign(new Error('الجلسة لا تخصك.'),{status:403});
+  if(s.status==='active') await ref.update({status:'ended',endedAt:FieldValue.serverTimestamp(),tokenHash:FieldValue.delete(),tokenExpiresAt:FieldValue.delete()});
+  const current=(await ref.get()).data();
+  if(current.reportEmailSentAt){await purgeSession(id);return json({ok:true,reportEmailSent:true,cleaned:true});}
+  const report=await getReport(id), email=clean(current.reportEmail,254);
+  if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ok:true,reportEmailSent:false,mailReason:'email_not_set'});
+  try {
+    const mail=await sendReport(report,email);
+    if(mail.sent){await ref.update({reportEmailSentAt:FieldValue.serverTimestamp()});await purgeSession(id);return json({ok:true,reportEmailSent:true,cleaned:true});}
+    return json({ok:true,reportEmailSent:false,mailReason:mail.reason||'send_failed'});
+  } catch(e){console.error('CEMS attendance email failed:',e.message);return json({ok:true,reportEmailSent:false,mailReason:'send_failed'});}
 }
 export default async request=>{
   try {
     if(request.method!=='POST')return fail('طريقة الطلب غير مدعومة.',405);
     const user=await signedIn(request), body=await request.json();
     if(!body||typeof body!=='object'||Array.isArray(body))return fail('بيانات الطلب غير صحيحة.');
-    switch(body.action){
-      case 'courseCreate':return await createCourse(user,body);
-      case 'courseDelete':{role(user,['doctor']);const c=await getCourse(user,body.courseId);await c.ref.update({active:false,updatedAt:FieldValue.serverTimestamp()});return json({ok:true});}
+    switch(body.action) {
       case 'start':return await startSession(user,body);
       case 'rotate':return await rotate(user,body);
       case 'end':return await endSession(user,body);
       case 'scan':return await scan(user,body);
-      case 'delete':return await deleteSession(user,body);
-      case 'report':{role(user,['doctor']);const r=await getReport(clean(body.sessionId,150));if(r.doctorUid!==user.uid)throw Object.assign(new Error('الجلسة لا تخصك.'),{status:403});return json(r);}
-      case 'setReportEmail':return await updateReportEmail(user,body);
       default:return fail('العملية غير مدعومة.',404);
     }
   } catch(error) { console.error('CEMS attendance error:',error?.code||'',error?.message||'');return fail(error.message||'حدث خطأ غير متوقع.',error.status||500); }
