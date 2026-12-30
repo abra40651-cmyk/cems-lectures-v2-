@@ -13,7 +13,7 @@ service cloud.firestore {
       allow read: if owner() || (signed() && request.auth.uid == uid);
       allow create: if signed() && request.auth.uid == uid &&
         request.resource.data.email == request.auth.token.email &&
-        request.resource.data.role == 'student' &&
+        request.resource.data.role in ['student', 'doctor'] &&
         request.resource.data.keys().hasOnly(['name','phone','email','role','status','createdAt']) &&
         request.resource.data.keys().hasAll(['name','phone','email','role','status','createdAt']) &&
         request.resource.data.name is string &&
