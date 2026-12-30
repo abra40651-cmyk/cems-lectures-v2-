@@ -25,8 +25,11 @@ async function sendVerificationRequest(req) {
   if(account.emailVerified) return json({ok:true,alreadyVerified:true});
   const link=await auth().generateEmailVerificationLink(account.email);
   const html='<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.9;color:#172033"><h2>تأكيد البريد الإلكتروني</h2><p>مرحباً بك في بوابة حضور جامعة CEMS.</p><p>اضغط الرابط أدناه لتأكيد بريدك الإلكتروني:</p><p><a href="'+htmlEscape(link)+'" style="display:inline-block;background:#2457a7;color:#fff;padding:12px 22px;border-radius:9px;text-decoration:none">تأكيد البريد الإلكتروني</a></p><p>إذا لم تنشئ هذا الحساب، يمكنك تجاهل الرسالة.</p><p>جامعة CEMS</p></div>';
-  await mailer().sendMail({from:mailFrom(),to:account.email,subject:'تأكيد البريد الإلكتروني - جامعة CEMS',html,text:'لتأكيد بريدك الإلكتروني افتح الرابط التالي: '+link});
-  return json({ok:true});
+  const info=await mailer().sendMail({from:mailFrom(),to:account.email,subject:'تأكيد البريد الإلكتروني - جامعة CEMS',html,text:'لتأكيد بريدك الإلكتروني افتح الرابط التالي: '+link});
+  const accepted=(info.accepted||[]).some(address=>String(address).toLowerCase()===account.email.toLowerCase());
+  console.log('CEMS verification email result:',JSON.stringify({to:account.email,accepted,messageId:info.messageId||null,response:info.response||null}));
+  if(!accepted) throw Object.assign(new Error('خادم البريد لم يقبل عنوان البريد المستلم. راجع البريد المكتوب.'),{status:502});
+  return json({ok:true,sentTo:account.email,accepted:true,messageId:info.messageId||null});
 }
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const fail = (message, status = 400) => json({ error: message }, status);
