@@ -23,7 +23,7 @@ service cloud.firestore {
         request.resource.data.phone is string &&
         request.resource.data.status == 'active' &&
         request.auth.token.email_verified == true;
-      allow update: if owner() ||
+      allow update: if (owner() && (resource.data.role != 'owner' || request.resource.data.role == 'owner')) ||
         (doctor() && request.auth.uid == uid &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reportEmail','updatedAt']) &&
           request.resource.data.reportEmail is string &&
@@ -43,7 +43,7 @@ service cloud.firestore {
         request.resource.data.department is string &&
         request.resource.data.department.size() > 0 &&
         request.resource.data.department.size() <= 100 &&
-        request.resource.data.year in ['1','2','3','4','5'] &&
+        request.resource.data.year is string &&\n        request.resource.data.year.size() > 0 &&\n        request.resource.data.year.size() <= 40 &&
         request.resource.data.subject is string &&
         request.resource.data.subject.size() > 0 &&
         request.resource.data.subject.size() <= 120 &&
