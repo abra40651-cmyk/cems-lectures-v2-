@@ -12,13 +12,13 @@ const RECORDS = 'cems_v2_attendanceRecords';
 const TOKEN_TTL_MS = 5 * 60_000;
 function mailer() {
   const host=process.env.SMTP_HOST||'smtp.gmail.com', port=Number(process.env.SMTP_PORT||465);
-  const user=process.env.SMTP_USER, pass=String(process.env.SMTP_PASS||'').replace(/\\s/g,'');
+  const user=process.env.SMTP_USER, pass=String(process.env.SMTP_PASS||'').replace(/\s/g,'');
   if(!user||!pass) throw Object.assign(new Error('إعدادات Gmail SMTP غير مكتملة.'),{status:503});
   return nodemailer.createTransport({host,port,secure:port===465,auth:{user,pass}});
 }
 function mailFrom(){const address=process.env.SMTP_FROM_EMAIL||process.env.SMTP_USER;const name=process.env.SMTP_FROM_NAME||'جامعة CEMS';if(!address)throw new Error('SMTP_FROM_EMAIL غير مضبوط.');return {address,name};}
 async function sendVerificationRequest(req) {
-  const token=(req.headers.get('authorization')||'').replace(/^Bearer\\s+/i,'');
+  const token=(req.headers.get('authorization')||'').replace(/^Bearer\s+/i,'');
   if(!token) throw Object.assign(new Error('سجّل الدخول أولاً.'),{status:401});
   const claims=await auth().verifyIdToken(token), account=await auth().getUser(claims.uid);
   if(!account.email) throw Object.assign(new Error('الحساب لا يحتوي على بريد إلكتروني.'),{status:400});
