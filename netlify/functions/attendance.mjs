@@ -9,7 +9,7 @@ const OWNER_EMAIL = 'abra40651@gmail.com';
 const COURSES = 'cems_v2_doctorCourses';
 const SESSIONS = 'cems_v2_attendanceSessions';
 const RECORDS = 'cems_v2_attendanceRecords';
-const TOKEN_TTL_MS = 5 * 60_000;
+const TOKEN_TTL_MS = 30_000;
 function mailer() {
   const host=process.env.SMTP_HOST||'smtp.gmail.com', port=Number(process.env.SMTP_PORT||465);
   const user=process.env.SMTP_USER, pass=String(process.env.SMTP_PASS||'').replace(/\s/g,'');
