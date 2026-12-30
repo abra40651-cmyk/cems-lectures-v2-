@@ -45,7 +45,7 @@ async function startSession(user,b) {
   if(!department||!year||!subject||!lectureTitle) return fail('أكمل بيانات التخصص والسنة والمادة وعنوان المحاضرة.');
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean(user.reportEmail,254))) return fail('احفظ بريد استلام صحيحاً من إعدادات الدكتور أولاً.');
   const token=newToken(), now=Date.now(), ref=db().collection(SESSIONS).doc();
-  await ref.create({doctorUid:user.uid,doctorName:clean(user.name,120),department,year,subject,lectureTitle,reportEmail,status:'active',tokenHash:sha(token),tokenExpiresAt:Timestamp.fromMillis(now+TOKEN_TTL_MS),startedAt:FieldValue.serverTimestamp(),createdAt:FieldValue.serverTimestamp()});
+  await ref.create({doctorUid:user.uid,doctorName:clean(user.name,120),department,year,subject,lectureTitle,status:'active',tokenHash:sha(token),tokenExpiresAt:Timestamp.fromMillis(now+TOKEN_TTL_MS),startedAt:FieldValue.serverTimestamp(),createdAt:FieldValue.serverTimestamp()});
   return json({sessionId:ref.id,qr:{sessionId:ref.id,token},tokenExpiresAt:now+TOKEN_TTL_MS});
 }
 async function setReportEmail(user,b) {
