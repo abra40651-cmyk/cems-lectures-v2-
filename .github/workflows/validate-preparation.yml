@@ -1,10 +1,9 @@
-name: Validate preparation branch
+name: Validate attendance-only app
 
 on:
   push:
     branches:
-      - qr-attendance-preparation
-      - release/attendance-ai-doctor-scope
+      - feature/attendance-only-rebuild
       - main
   pull_request:
     branches:
@@ -18,11 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check server functions
-        run: |
-          node --check netlify/functions/attendance.mjs
-          node --check netlify/functions/lecture-files.mjs
-          node --check netlify/functions/lecture-ai.mjs
+      - name: Check attendance server function
+        run: node --check netlify/functions/attendance.mjs
       - name: Check inline browser JavaScript
         run: |
           python3 - <<'PY'
