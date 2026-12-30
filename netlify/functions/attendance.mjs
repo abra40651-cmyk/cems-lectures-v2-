@@ -2,6 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
+import nodemailer from 'nodemailer';
 
 const PROJECT = 'cems-lectures';
 const OWNER_EMAIL = 'abra40651@gmail.com';
