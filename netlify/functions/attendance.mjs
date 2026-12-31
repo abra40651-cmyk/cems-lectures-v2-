@@ -99,6 +99,18 @@ async function resumeSession(user,b) {
   });
   return json({ok:true,qr:{sessionId:id,token},session:sessionData,tokenExpiresAt:now+TOKEN_TTL_MS});
 }
+async function sessionStatus(user,b) {
+  role(user,['doctor']);
+  const id=clean(b.sessionId,150);
+  if(!id) return fail('معرّف الجلسة غير صالح.');
+  const ref=db().collection(SESSIONS).doc(id), snap=await ref.get();
+  if(!snap.exists) throw Object.assign(new Error('الجلسة غير موجودة.'),{status:404});
+  const s=snap.data();
+  if(s.doctorUid!==user.uid) throw Object.assign(new Error('الجلسة لا تخصك.'),{status:403});
+  if(s.status!=='active') return json({ok:true,status:s.status,presentCount:0});
+  const records=await db().collection(RECORDS).where('sessionId','==',id).get();
+  return json({ok:true,status:s.status,presentCount:records.size});
+}
 async function scan(user,b) {
   role(user,['student']);
   const sessionId=clean(b.sessionId,150), token=String(b.token||'');
@@ -167,7 +179,7 @@ export default async request=>{
       case 'start':return await startSession(user,body);
       case 'setReportEmail':return await setReportEmail(user,body);
       case 'rotate':return await rotate(user,body);
-      case 'resume':return await resumeSession(user,body);
+      case 'resume':return await resumeSession(user,body);\n      case 'status':return await sessionStatus(user,body);
       case 'end':return await endSession(user,body);
       case 'scan':return await scan(user,body);
       default:return fail('العملية غير مدعومة.',404);
