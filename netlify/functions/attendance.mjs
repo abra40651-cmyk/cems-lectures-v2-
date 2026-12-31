@@ -179,7 +179,8 @@ export default async request=>{
       case 'start':return await startSession(user,body);
       case 'setReportEmail':return await setReportEmail(user,body);
       case 'rotate':return await rotate(user,body);
-      case 'resume':return await resumeSession(user,body);\n      case 'status':return await sessionStatus(user,body);
+      case 'resume':return await resumeSession(user,body);
+      case 'status':return await sessionStatus(user,body);
       case 'end':return await endSession(user,body);
       case 'scan':return await scan(user,body);
       default:return fail('العملية غير مدعومة.',404);
