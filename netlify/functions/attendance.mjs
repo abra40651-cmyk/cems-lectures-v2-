@@ -151,6 +151,23 @@ async function purgeSession(sessionId) {
   for(let i=0;i<rs.docs.length;i+=450){const batch=d.batch();rs.docs.slice(i,i+450).forEach(x=>batch.delete(x.ref));await batch.commit();}
   await ref.delete();
 }
+async function pendingReports(user) {
+  role(user,['doctor']);
+  const snap=await db().collection(SESSIONS).where('doctorUid','==',user.uid).where('status','==','ended').get();
+  const reports=snap.docs.filter(d=>!d.data().reportEmailSentAt).map(d=>{const s=d.data();return {sessionId:d.id,subject:s.subject,department:s.department,year:s.year,lectureTitle:s.lectureTitle,endedAt:s.endedAt?.toDate?.()?.toISOString?.()||null};}).sort((x,y)=>(y.endedAt||'').localeCompare(x.endedAt||''));
+  return json({ok:true,reports});
+}
+async function retryReport(user,b) {
+  role(user,['doctor']);
+  const id=clean(b.sessionId,150);
+  if(!id) return fail('معرّف الجلسة غير صالح.');
+  const snap=await db().collection(SESSIONS).doc(id).get();
+  if(!snap.exists) throw Object.assign(new Error('التقرير غير موجود أو تم إرساله بنجاح.'),{status:404});
+  const s=snap.data();
+  if(s.doctorUid!==user.uid) throw Object.assign(new Error('الجلسة لا تخصك.'),{status:403});
+  if(s.status!=='ended') throw Object.assign(new Error('أنهِ الجلسة أولاً قبل إعادة إرسال التقرير.'),{status:409});
+  return await endSession(user,{sessionId:id});
+}
 async function endSession(user,b) {
   role(user,['doctor']);
   const id=clean(b.sessionId,150), ref=db().collection(SESSIONS).doc(id), snap=await ref.get();
@@ -181,6 +198,8 @@ export default async request=>{
       case 'rotate':return await rotate(user,body);
       case 'resume':return await resumeSession(user,body);
       case 'status':return await sessionStatus(user,body);
+      case 'pendingReports':return await pendingReports(user);
+      case 'retryReport':return await retryReport(user,body);
       case 'end':return await endSession(user,body);
       case 'scan':return await scan(user,body);
       default:return fail('العملية غير مدعومة.',404);
