@@ -27,7 +27,7 @@
 @media(hover:hover) and (pointer:fine){.btn:not(:disabled):hover{filter:brightness(1.035)}.item:hover{border-color:var(--primary)}.swatch:hover{transform:scale(1.06)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 @media(max-width:520px){.wrap{padding:12px 11px 40px}.card{padding:15px;border-radius:19px}.hero{padding:20px}.item{flex-wrap:wrap}.item .grow{min-width:60%}}
-</style>
+\n/* Compact developer contact shortcut */\n.developer-link{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:40;display:inline-flex;align-items:center;justify-content:center;padding:5px 11px;border-radius:999px;background:#176b55;color:#fff;text-decoration:none;font-size:11px;font-weight:700;line-height:1.5;box-shadow:0 3px 12px #10213a24;transition:transform .12s ease,opacity .12s ease}\n.developer-link:active{transform:scale(.96)}\n@media(prefers-reduced-motion:reduce){.developer-link{transition:none}}\n</style>
 </head>
 <body>
 <div class="wrap">
@@ -40,7 +40,7 @@
 </section>
 <main id="app" class="hidden"><div id="content" class="loading"><span class="spinner"></span></div></main>
 <div id="themePanel" class="card hidden"><b>اختار لون التطبيق</b><div class="theme-list" style="margin-top:12px"><button class="swatch" data-theme="blue" style="background:#2457a7" aria-label="أزرق"></button><button class="swatch" data-theme="green" style="background:#16765d" aria-label="أخضر"></button><button class="swatch" data-theme="purple" style="background:#6745a5" aria-label="بنفسجي"></button><button class="swatch" data-theme="teal" style="background:#087d87" aria-label="تركوازي"></button><button class="swatch" data-theme="orange" style="background:#b65b23" aria-label="برتقالي"></button></div></div>
-</div><div id="toast" class="toast hidden"></div>
+</div><a class="developer-link" href="https://wa.me/249129305282" target="_blank" rel="noopener noreferrer" aria-label="التواصل مع المطوّر عبر واتساب">المطوّر</a><div id="toast" class="toast hidden"></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 'use strict';
