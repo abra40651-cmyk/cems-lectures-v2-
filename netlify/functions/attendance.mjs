@@ -153,8 +153,8 @@ async function purgeSession(sessionId) {
 }
 async function pendingReports(user) {
   role(user,['doctor']);
-  const snap=await db().collection(SESSIONS).where('doctorUid','==',user.uid).where('status','==','ended').get();
-  const reports=snap.docs.filter(d=>!d.data().reportEmailSentAt).map(d=>{const s=d.data();return {sessionId:d.id,subject:s.subject,department:s.department,year:s.year,lectureTitle:s.lectureTitle,endedAt:s.endedAt?.toDate?.()?.toISOString?.()||null};}).sort((x,y)=>(y.endedAt||'').localeCompare(x.endedAt||''));
+  const snap=await db().collection(SESSIONS).where('doctorUid','==',user.uid).get();
+  const reports=snap.docs.filter(d=>d.data().status==='ended'&&!d.data().reportEmailSentAt).map(d=>{const s=d.data();return {sessionId:d.id,subject:s.subject,department:s.department,year:s.year,lectureTitle:s.lectureTitle,endedAt:s.endedAt?.toDate?.()?.toISOString?.()||null};}).sort((x,y)=>(y.endedAt||'').localeCompare(x.endedAt||''));
   return json({ok:true,reports});
 }
 async function retryReport(user,b) {
