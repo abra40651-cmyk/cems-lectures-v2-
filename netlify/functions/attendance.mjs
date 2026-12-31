@@ -83,6 +83,22 @@ async function rotate(user,b) {
   await db().runTransaction(async tx=>{const snap=await tx.get(ref);if(!snap.exists)throw Object.assign(new Error('الجلسة غير موجودة.'),{status:404});const s=snap.data();if(s.doctorUid!==user.uid||s.status!=='active')throw Object.assign(new Error('الجلسة غير نشطة أو لا تخصك.'),{status:403});tx.update(ref,{tokenHash:sha(token),tokenExpiresAt:Timestamp.fromMillis(now+TOKEN_TTL_MS)});});
   return json({qr:{sessionId:ref.id,token},tokenExpiresAt:now+TOKEN_TTL_MS});
 }
+async function resumeSession(user,b) {
+  role(user,['doctor']);
+  const id=clean(b.sessionId,150);
+  if(!id) return fail('معرّف الجلسة غير صالح.');
+  const ref=db().collection(SESSIONS).doc(id), token=newToken(), now=Date.now();
+  let sessionData;
+  await db().runTransaction(async tx=>{
+    const snap=await tx.get(ref);
+    if(!snap.exists)throw Object.assign(new Error('الجلسة غير موجودة أو انتهت.'),{status:404});
+    const s=snap.data();
+    if(s.doctorUid!==user.uid||s.status!=='active')throw Object.assign(new Error('الجلسة غير نشطة أو لا تخصك.'),{status:403});
+    sessionData={department:s.department,year:s.year,subject:s.subject,lectureTitle:s.lectureTitle};
+    tx.update(ref,{tokenHash:sha(token),tokenExpiresAt:Timestamp.fromMillis(now+TOKEN_TTL_MS)});
+  });
+  return json({ok:true,qr:{sessionId:id,token},session:sessionData,tokenExpiresAt:now+TOKEN_TTL_MS});
+}
 async function scan(user,b) {
   role(user,['student']);
   const sessionId=clean(b.sessionId,150), token=String(b.token||'');
@@ -151,6 +167,7 @@ export default async request=>{
       case 'start':return await startSession(user,body);
       case 'setReportEmail':return await setReportEmail(user,body);
       case 'rotate':return await rotate(user,body);
+      case 'resume':return await resumeSession(user,body);
       case 'end':return await endSession(user,body);
       case 'scan':return await scan(user,body);
       default:return fail('العملية غير مدعومة.',404);
