@@ -31,12 +31,12 @@ async function createDoctorActivation(user,b) {
   return json({ok:true,code,expiresAt:now+DOCTOR_ACTIVATION_TTL_MS});
 }
 async function verifyDoctorActivation(request,b) {
-  const token=(request.headers.get('authorization')||'').replace(/^Bearer\\s+/i,'');
+  const token=(request.headers.get('authorization')||'').replace(/^Bearer\s+/i,'');
   if(!token) throw Object.assign(new Error('سجّل الدخول أولاً.'),{status:401});
   const claims=await auth().verifyIdToken(token);
   if(claims.email_verified!==true) throw Object.assign(new Error('أكد بريدك الإلكتروني أولاً.'),{status:403});
   const uid=claims.uid, code=String(b.code||'').trim();
-  if(!/^\\d{6}$/.test(code)) throw Object.assign(new Error('أدخل رمز التفعيل المكوّن من 6 أرقام.'),{status:400});
+  if(!/^\d{6}$/.test(code)) throw Object.assign(new Error('أدخل رمز التفعيل المكوّن من 6 أرقام.'),{status:400});
   const userRef=db().collection('cems_v2_users').doc(uid), activationRef=db().collection(DOCTOR_ACTIVATIONS).doc(uid);
   const result=await db().runTransaction(async tx=>{
     const [userSnap,activationSnap]=await Promise.all([tx.get(userRef),tx.get(activationRef)]);
