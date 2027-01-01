@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
@@ -17,6 +17,46 @@ function mailer() {
   return nodemailer.createTransport({host,port,secure:port===465,auth:{user,pass}});
 }
 function mailFrom(){const address=process.env.SMTP_FROM_EMAIL||process.env.SMTP_USER;const name=process.env.SMTP_FROM_NAME||'جامعة CEMS';if(!address)throw new Error('SMTP_FROM_EMAIL غير مضبوط.');return {address,name};}
+const DOCTOR_ACTIVATIONS='cems_v2_doctorActivations';
+const DOCTOR_ACTIVATION_TTL_MS=10*60*1000;
+async function createDoctorActivation(user,b) {
+  if(!user.owner) throw Object.assign(new Error('إصدار رموز التفعيل متاح للمالك فقط.'),{status:403});
+  const uid=clean(b.uid,128);
+  if(!uid||uid===user.uid) throw Object.assign(new Error('الحساب المحدد غير صالح.'),{status:400});
+  const userRef=db().collection('cems_v2_users').doc(uid), activationRef=db().collection(DOCTOR_ACTIVATIONS).doc(uid);
+  const target=await userRef.get();
+  if(!target.exists||target.data().role!=='doctor'||target.data().status==='active') throw Object.assign(new Error('حساب الدكتور غير موجود أو مفعل بالفعل.'),{status:409});
+  const code=String(randomInt(100000,1000000)), now=Date.now();
+  await activationRef.set({uid,codeHash:sha(uid+':'+code),attempts:0,locked:false,expiresAt:Timestamp.fromMillis(now+DOCTOR_ACTIVATION_TTL_MS),createdAt:FieldValue.serverTimestamp(),createdBy:user.uid});
+  return json({ok:true,code,expiresAt:now+DOCTOR_ACTIVATION_TTL_MS});
+}
+async function verifyDoctorActivation(request,b) {
+  const token=(request.headers.get('authorization')||'').replace(/^Bearer\\s+/i,'');
+  if(!token) throw Object.assign(new Error('سجّل الدخول أولاً.'),{status:401});
+  const claims=await auth().verifyIdToken(token);
+  if(claims.email_verified!==true) throw Object.assign(new Error('أكد بريدك الإلكتروني أولاً.'),{status:403});
+  const uid=claims.uid, code=String(b.code||'').trim();
+  if(!/^\\d{6}$/.test(code)) throw Object.assign(new Error('أدخل رمز التفعيل المكوّن من 6 أرقام.'),{status:400});
+  const userRef=db().collection('cems_v2_users').doc(uid), activationRef=db().collection(DOCTOR_ACTIVATIONS).doc(uid);
+  const result=await db().runTransaction(async tx=>{
+    const [userSnap,activationSnap]=await Promise.all([tx.get(userRef),tx.get(activationRef)]);
+    if(!userSnap.exists||userSnap.data().role!=='doctor'||userSnap.data().status!=='pending_doctor_activation') return {error:'هذا الحساب ليس بانتظار تفعيل الدكتور.',status:403};
+    if(!activationSnap.exists) return {error:'لا يوجد رمز تفعيل صالح لهذا الحساب. تواصل مع المطوّر لطلب رمز جديد.',status:404};
+    const a=activationSnap.data(), now=Date.now();
+    if(a.locked||Number(a.attempts||0)>=5) return {error:'تم إيقاف الرمز بعد محاولات خاطئة كثيرة. اطلب رمزاً جديداً عبر واتساب.',status:429};
+    if(!a.expiresAt||a.expiresAt.toMillis()<=now) {tx.delete(activationRef);return {error:'انتهت صلاحية الرمز. اطلب رمزاً جديداً عبر واتساب.',status:410};}
+    if(!sameHash(a.codeHash,sha(uid+':'+code))) {
+      const attempts=Number(a.attempts||0)+1;
+      tx.update(activationRef,{attempts,locked:attempts>=5});
+      return {error:attempts>=5?'تم إيقاف الرمز بعد 5 محاولات خاطئة. اطلب رمزاً جديداً.':'رمز التفعيل غير صحيح. حاول مرة أخرى.',status:attempts>=5?429:400};
+    }
+    tx.update(userRef,{status:'active',doctorActivatedAt:FieldValue.serverTimestamp()});
+    tx.delete(activationRef);
+    return {ok:true,status:'active'};
+  });
+  if(!result.ok) throw Object.assign(new Error(result.error),{status:result.status});
+  return json(result);
+}
 async function sendVerificationRequest(req) {
   const token=(req.headers.get('authorization')||'').replace(/^Bearer\s+/i,'');
   if(!token) throw Object.assign(new Error('سجّل الدخول أولاً.'),{status:401});
@@ -56,6 +96,7 @@ async function signedIn(req) {
   user.owner=user.email===OWNER_EMAIL;
   if(!user.owner&&!user.emailVerified) throw Object.assign(new Error('أكد بريدك الإلكتروني أولاً.'),{status:403});
   if(user.status==='disabled') throw Object.assign(new Error('هذا الحساب معطّل.'),{status:403});
+  if(user.role==='doctor'&&user.status!=='active') throw Object.assign(new Error('حساب الدكتور قيد التفعيل. أدخل رمز التفعيل الذي استلمته من إدارة النظام.'),{status:403});
   return user;
 }
 function role(user, expected) { if(user.owner && expected.includes('doctor')) return; if(!expected.includes(user.role)) throw Object.assign(new Error('ما عندك صلاحية للعملية دي.'),{status:403}); }
@@ -233,7 +274,7 @@ async function ownerListUsers(user) {
   if(!user.owner) throw Object.assign(new Error('هذه العملية متاحة للمالك فقط.'),{status:403});
   const snap=await db().collection('cems_v2_users').get();
   const users=snap.docs.filter(d=>['student','doctor'].includes(d.data().role)&&d.id!==user.uid&&String(d.data().email||'').toLowerCase()!==OWNER_EMAIL)
-    .map(d=>({uid:d.id,name:clean(d.data().name||d.data().displayName,120)||'بدون اسم',email:clean(d.data().email,254),role:d.data().role}));
+    .map(d=>({uid:d.id,name:clean(d.data().name||d.data().displayName,120)||'بدون اسم',email:clean(d.data().email,254),role:d.data().role,status:clean(d.data().status,40)}));
   users.sort((x,y)=>x.name.localeCompare(y.name,'ar'));
   return json({ok:true,users});
 }
@@ -296,6 +337,7 @@ export default async request=>{
     const body=await request.json();
     if(!body||typeof body!=='object'||Array.isArray(body))return fail('بيانات الطلب غير صحيحة.');
     if(body.action==='sendVerification') return await sendVerificationRequest(request);
+    if(body.action==='verifyDoctorActivation') return await verifyDoctorActivation(request,body);
     const user=await signedIn(request);
     switch(body.action) {
       case 'start':return await startSession(user,body);
@@ -305,6 +347,7 @@ export default async request=>{
       case 'status':return await sessionStatus(user,body);
       case 'ownerStats':return await ownerStats(user);
       case 'ownerListUsers':return await ownerListUsers(user);
+      case 'ownerCreateDoctorActivation':return await createDoctorActivation(user,body);
       case 'ownerDeleteUser':return await deleteOwnerUser(user,body);
       case 'ownerDeleteAllStudents':return await deleteAllOwnerUsers(user,'student',body);
       case 'ownerDeleteAllDoctors':return await deleteAllOwnerUsers(user,'doctor',body);
