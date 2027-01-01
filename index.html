@@ -78,7 +78,7 @@ async function submitAuth(e){
    await auth.signInWithEmailAndPassword(email,password);
    return;
   }
-  const name=$('name').value.trim().replace(/\\s+/g,' '),phone=$('phone').value.trim();
+  const name=$('name').value.trim().replace(/\s+/g,' '),phone=$('phone').value.trim();
   if(name.split(' ').filter(Boolean).length<4)throw Error('يرجى إدخال الاسم الرباعي كاملاً.');
   if(!phone)throw Error('يرجى إدخال رقم الهاتف.');
   const role=$('signupRole').value,specialty=role==='student'?$('studentSpecialty').value:'';
