@@ -83,6 +83,34 @@ async function rotate(user,b) {
   await db().runTransaction(async tx=>{const snap=await tx.get(ref);if(!snap.exists)throw Object.assign(new Error('الجلسة غير موجودة.'),{status:404});const s=snap.data();if(s.doctorUid!==user.uid||s.status!=='active')throw Object.assign(new Error('الجلسة غير نشطة أو لا تخصك.'),{status:403});tx.update(ref,{tokenHash:sha(token),tokenExpiresAt:Timestamp.fromMillis(now+TOKEN_TTL_MS)});});
   return json({qr:{sessionId:ref.id,token},tokenExpiresAt:now+TOKEN_TTL_MS});
 }
+async function resumeSession(user,b) {
+  role(user,['doctor']);
+  const id=clean(b.sessionId,150);
+  if(!id) return fail('معرّف الجلسة غير صالح.');
+  const ref=db().collection(SESSIONS).doc(id), token=newToken(), now=Date.now();
+  let sessionData;
+  await db().runTransaction(async tx=>{
+    const snap=await tx.get(ref);
+    if(!snap.exists)throw Object.assign(new Error('الجلسة غير موجودة أو انتهت.'),{status:404});
+    const s=snap.data();
+    if(s.doctorUid!==user.uid||s.status!=='active')throw Object.assign(new Error('الجلسة غير نشطة أو لا تخصك.'),{status:403});
+    sessionData={department:s.department,year:s.year,subject:s.subject,lectureTitle:s.lectureTitle};
+    tx.update(ref,{tokenHash:sha(token),tokenExpiresAt:Timestamp.fromMillis(now+TOKEN_TTL_MS)});
+  });
+  return json({ok:true,qr:{sessionId:id,token},session:sessionData,tokenExpiresAt:now+TOKEN_TTL_MS});
+}
+async function sessionStatus(user,b) {
+  role(user,['doctor']);
+  const id=clean(b.sessionId,150);
+  if(!id) return fail('معرّف الجلسة غير صالح.');
+  const ref=db().collection(SESSIONS).doc(id), snap=await ref.get();
+  if(!snap.exists) throw Object.assign(new Error('الجلسة غير موجودة.'),{status:404});
+  const s=snap.data();
+  if(s.doctorUid!==user.uid) throw Object.assign(new Error('الجلسة لا تخصك.'),{status:403});
+  if(s.status!=='active') return json({ok:true,status:s.status,presentCount:0});
+  const records=await db().collection(RECORDS).where('sessionId','==',id).get();
+  return json({ok:true,status:s.status,presentCount:records.size});
+}
 async function scan(user,b) {
   role(user,['student']);
   const sessionId=clean(b.sessionId,150), token=String(b.token||'');
@@ -114,7 +142,10 @@ async function sendReport(report,email) {
   if(!process.env.SMTP_USER||!process.env.SMTP_PASS) return {sent:false,reason:'mail_not_configured'};
   const rows=report.present.map((p,i)=>'<tr><td style="padding:10px;border-bottom:1px solid #e8edf5;color:#64748b">'+(i+1)+'</td><td style="padding:10px;border-bottom:1px solid #e8edf5;font-weight:600">'+htmlEscape(p.name)+'</td></tr>').join('');
   const html='<div dir="rtl" style="font-family:Arial,sans-serif;background:#f4f7fb;padding:24px;color:#172033"><div style="max-width:680px;margin:auto;background:#fff;border:1px solid #e5eaf2;border-radius:18px;overflow:hidden"><div style="background:#173b68;color:#fff;padding:24px"><div style="font-size:13px;opacity:.85">جامعة CEMS</div><h2 style="margin:8px 0">تقرير حضور المحاضرة</h2><p style="margin:0;opacity:.9">السلام عليكم، تجدون أدناه تقرير جلسة الحضور.</p></div><div style="padding:22px"><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><td style="padding:8px;color:#64748b">المادة</td><td style="padding:8px;font-weight:bold">'+htmlEscape(report.subject)+'</td></tr><tr><td style="padding:8px;color:#64748b">التخصص</td><td style="padding:8px">'+htmlEscape(report.department)+'</td></tr><tr><td style="padding:8px;color:#64748b">السنة</td><td style="padding:8px">'+htmlEscape(report.year)+'</td></tr><tr><td style="padding:8px;color:#64748b">عنوان المحاضرة</td><td style="padding:8px">'+htmlEscape(report.lectureTitle)+'</td></tr><tr><td style="padding:8px;color:#64748b">الدكتور</td><td style="padding:8px">'+htmlEscape(report.doctorName)+'</td></tr><tr><td style="padding:8px;color:#64748b">تاريخ ووقت إغلاق الجلسة (السودان)</td><td style="padding:8px">'+htmlEscape(dateTime(report.endedAt))+'</td></tr></table><h3 style="margin:22px 0 8px">الحاضرون — '+report.presentCount+'</h3><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:right;padding:10px;background:#f2f5fa">م</th><th style="text-align:right;padding:10px;background:#f2f5fa">الاسم الرباعي</th></tr></thead><tbody>'+rows+'</tbody></table><p style="margin-top:24px;color:#64748b;font-size:12px">معرّف الجلسة: '+htmlEscape(report.sessionId)+'</p><p style="text-align:center;margin:24px 0 0;color:#173b68;font-weight:bold">جامعة CEMS — شؤون الطلاب</p></div></div></div>';
-  await mailer().sendMail({from:mailFrom(),to:email,subject:'تقرير حضور - '+report.subject+' - السنة '+report.year+' - '+dateTime(report.endedAt),html});
+  const info=await mailer().sendMail({from:mailFrom(),to:email,subject:'تقرير حضور - '+report.subject+' - السنة '+report.year+' - '+dateTime(report.endedAt),html});
+  const accepted=(info.accepted||[]).some(address=>String(address).toLowerCase()===String(email).toLowerCase());
+  console.log('CEMS attendance report email result:',JSON.stringify({to:email,accepted,rejected:(info.rejected||[]).length,messageId:info.messageId||null}));
+  if(!accepted) return {sent:false,reason:'recipient_rejected'};
   return {sent:true};
 }
 async function purgeSession(sessionId) {
@@ -122,6 +153,23 @@ async function purgeSession(sessionId) {
   const rs=await d.collection(RECORDS).where('sessionId','==',sessionId).get();
   for(let i=0;i<rs.docs.length;i+=450){const batch=d.batch();rs.docs.slice(i,i+450).forEach(x=>batch.delete(x.ref));await batch.commit();}
   await ref.delete();
+}
+async function pendingReports(user) {
+  role(user,['doctor']);
+  const snap=await db().collection(SESSIONS).where('doctorUid','==',user.uid).get();
+  const reports=snap.docs.filter(d=>d.data().status==='ended'&&!d.data().reportEmailSentAt).map(d=>{const s=d.data();return {sessionId:d.id,subject:s.subject,department:s.department,year:s.year,lectureTitle:s.lectureTitle,endedAt:s.endedAt?.toDate?.()?.toISOString?.()||null};}).sort((x,y)=>(y.endedAt||'').localeCompare(x.endedAt||''));
+  return json({ok:true,reports});
+}
+async function retryReport(user,b) {
+  role(user,['doctor']);
+  const id=clean(b.sessionId,150);
+  if(!id) return fail('معرّف الجلسة غير صالح.');
+  const snap=await db().collection(SESSIONS).doc(id).get();
+  if(!snap.exists) throw Object.assign(new Error('التقرير غير موجود أو تم إرساله بنجاح.'),{status:404});
+  const s=snap.data();
+  if(s.doctorUid!==user.uid) throw Object.assign(new Error('الجلسة لا تخصك.'),{status:403});
+  if(s.status!=='ended') throw Object.assign(new Error('أنهِ الجلسة أولاً قبل إعادة إرسال التقرير.'),{status:409});
+  return await endSession(user,{sessionId:id});
 }
 async function endSession(user,b) {
   role(user,['doctor']);
@@ -151,6 +199,10 @@ export default async request=>{
       case 'start':return await startSession(user,body);
       case 'setReportEmail':return await setReportEmail(user,body);
       case 'rotate':return await rotate(user,body);
+      case 'resume':return await resumeSession(user,body);
+      case 'status':return await sessionStatus(user,body);
+      case 'pendingReports':return await pendingReports(user);
+      case 'retryReport':return await retryReport(user,body);
       case 'end':return await endSession(user,body);
       case 'scan':return await scan(user,body);
       default:return fail('العملية غير مدعومة.',404);

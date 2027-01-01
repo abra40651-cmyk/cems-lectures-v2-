@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/attendance-only-rebuild
+      - perf/smoother-low-overhead-ui
       - main
   pull_request:
     branches:
