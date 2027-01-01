@@ -118,7 +118,7 @@ async function showQr(id,payload,c,title){
  draw(payload);
  await checkStatus();
  qrTimer=setInterval(refreshQr,25*1000);
- statusTimer=setInterval(checkStatus,10*1000);
+ statusTimer=setInterval(checkStatus,30*1000);
  document.onvisibilitychange=()=>{if(!document.hidden){checkStatus();refreshQr()}};
  window.onfocus=()=>{checkStatus();refreshQr()};
  window.ononline=()=>{checkStatus();refreshQr()};
