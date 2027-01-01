@@ -167,8 +167,8 @@ async function sessionStatus(user,b) {
   const s=snap.data();
   if(s.doctorUid!==user.uid) throw Object.assign(new Error('الجلسة لا تخصك.'),{status:403});
   if(s.status!=='active') return json({ok:true,status:s.status,presentCount:0});
-  const records=await db().collection(RECORDS).where('sessionId','==',id).get();
-  return json({ok:true,status:s.status,presentCount:records.size});
+  const countSnapshot=await db().collection(RECORDS).where('sessionId','==',id).count().get();
+  return json({ok:true,status:s.status,presentCount:countSnapshot.data().count});
 }
 async function scan(user,b) {
   role(user,['student']);
@@ -309,12 +309,7 @@ async function ownerDeleteAllAttendance(user,b) {
   const recordsDeleted=await deleteQueryDocuments(db().collection(RECORDS));
   return json({ok:true,recordsDeleted});
 }
-async function ownerStats(user) {
-  if(!user.owner) throw Object.assign(new Error('هذه الإحصائيات متاحة للمالك فقط.'),{status:403});
-  const [usersSnap,sessionsSnap,recordsSnap]=await Promise.all([db().collection('cems_v2_users').select('role','status','email').get(),db().collection(SESSIONS).count().get(),db().collection(RECORDS).count().get()]);
-  const users=usersSnap.docs.map(d=>d.data()).filter(u=>String(u.email||'').toLowerCase()!==OWNER_EMAIL);
-  return json({ok:true,totalUsers:users.length,students:users.filter(u=>u.role==='student').length,doctors:users.filter(u=>u.role==='doctor').length,disabledUsers:users.filter(u=>u.status==='disabled').length,storedSessions:sessionsSnap.data().count,storedAttendance:recordsSnap.data().count});
-}
+
 async function pendingReports(user) {
   role(user,['doctor']);
   const snap=await db().collection(SESSIONS).where('doctorUid','==',user.uid).get();
@@ -364,7 +359,6 @@ export default async request=>{
       case 'rotate':return await rotate(user,body);
       case 'resume':return await resumeSession(user,body);
       case 'status':return await sessionStatus(user,body);
-      case 'ownerStats':return await ownerStats(user);
       case 'ownerListUsers':return await ownerListUsers(user);
       case 'ownerCreateDoctorActivation':return await createDoctorActivation(user,body);
       case 'ownerDeleteUser':return await deleteOwnerUser(user,body);
