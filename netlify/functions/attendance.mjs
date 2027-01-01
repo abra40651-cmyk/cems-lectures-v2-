@@ -157,6 +157,12 @@ async function purgeSession(sessionId) {
   for(let i=0;i<rs.docs.length;i+=450){const batch=d.batch();rs.docs.slice(i,i+450).forEach(x=>batch.delete(x.ref));await batch.commit();}
   await ref.delete();
 }
+async function ownerStats(user) {
+  if(!user.owner) throw Object.assign(new Error('هذه الإحصائيات متاحة للمالك فقط.'),{status:403});
+  const [usersSnap,sessionsSnap,recordsSnap]=await Promise.all([db().collection('cems_v2_users').select('role','status').get(),db().collection(SESSIONS).count().get(),db().collection(RECORDS).count().get()]);
+  const users=usersSnap.docs.map(d=>d.data());
+  return json({ok:true,totalUsers:users.length,students:users.filter(u=>u.role==='student').length,doctors:users.filter(u=>u.role==='doctor').length,disabledUsers:users.filter(u=>u.status==='disabled').length,storedSessions:sessionsSnap.data().count,storedAttendance:recordsSnap.data().count});
+}
 async function pendingReports(user) {
   role(user,['doctor']);
   const snap=await db().collection(SESSIONS).where('doctorUid','==',user.uid).get();
@@ -204,6 +210,7 @@ export default async request=>{
       case 'rotate':return await rotate(user,body);
       case 'resume':return await resumeSession(user,body);
       case 'status':return await sessionStatus(user,body);
+      case 'ownerStats':return await ownerStats(user);
       case 'pendingReports':return await pendingReports(user);
       case 'retryReport':return await retryReport(user,body);
       case 'end':return await endSession(user,body);
