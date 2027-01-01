@@ -42,7 +42,7 @@
 <section id="authView" class="card auth">
 <div class="hero"><h1>نظام الحضور الإلكتروني</h1><p>كلية العلوم الهندسية والطبية – الخرطوم. يرجى تسجيل الدخول للوصول إلى خدمات الحضور.</p></div>
 <div class="tabs"><button id="loginTab" class="active" type="button">تسجيل الدخول</button><button id="signupTab" type="button">حساب جديد</button></div>
-<form id="authForm"><div id="nameField" class="field hidden"><label>الاسم الرباعي</label><input id="name" autocomplete="name" placeholder="اكتب اسمك الرباعي"></div><div id="phoneField" class="field hidden"><label>رقم الهاتف</label><input id="phone" inputmode="tel" placeholder="رقم الهاتف"></div><div id="roleField" class="field hidden"><label>نوع الحساب</label><select id="signupRole"><option value="student">طالب</option><option value="doctor">دكتور</option></select><p id="roleWarning" class="muted hidden" style="color:#bd3650;font-weight:700;line-height:1.8">تنبيه مهم: خيار «دكتور» مخصص لأعضاء هيئة التدريس فقط. اختيارك لهذا النوع دون أن تكون دكتوراً يُعد استخداماً غير صحيح للنظام، وقد يعرّضك للمساءلة الأكاديمية ويؤثر على درجاتك. اختر «طالب» إذا كنت طالباً.</p></div><div id="studentSpecialtyField" class="field hidden"><label>التخصص</label><select id="studentSpecialty"><option value="">اختر التخصص</option></select></div><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="email" required></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" minlength="6" required></div><button id="authSubmit" class="btn full" type="submit">تسجيل الدخول</button></form>
+<form id="authForm"><div id="nameField" class="field hidden"><label>الاسم الرباعي</label><input id="name" autocomplete="name" placeholder="اكتب اسمك الرباعي"></div><div id="phoneField" class="field hidden"><label>رقم الهاتف</label><input id="phone" inputmode="tel" placeholder="رقم الهاتف"></div><div id="roleField" class="field hidden"><label>نوع الحساب</label><select id="signupRole"><option value="student">طالب</option><option value="doctor">دكتور</option></select><p id="roleWarning" class="muted hidden" style="color:#bd3650;font-weight:700;line-height:1.8">تنبيه مهم: خيار «دكتور» مخصص لأعضاء هيئة التدريس فقط. اختيارك لهذا النوع دون أن تكون دكتوراً يُعد استخداماً غير صحيح للنظام، وقد يعرّضك للمساءلة الأكاديمية ويؤثر على درجاتك. اختر «طالب» إذا كنت طالباً.</p></div><div id="studentSpecialtyField" class="field hidden"><label>التخصص</label><select id="studentSpecialty"><option value="">اختر التخصص</option></select></div><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="email" required></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" minlength="6" required></div><button id="authSubmit" class="btn full" type="button">تسجيل الدخول</button></form>
 <button id="reset" class="btn ghost full" style="margin-top:9px" type="button">نسيت كلمة المرور؟</button><p class="muted">يتطلب استخدام النظام تأكيد البريد الإلكتروني المسجّل.</p>
 </section>
 <main id="app" class="hidden"><div id="content" class="loading"><span class="spinner"></span></div></main>
@@ -65,7 +65,42 @@ async function loadSignupSpecialties(){const select=$('studentSpecialty');try{co
 function updateSignupRole(){const student=$('signupRole').value==='student';$('roleWarning').classList.toggle('hidden',student||mode!=='signup');$('studentSpecialtyField').classList.toggle('hidden',!student||mode!=='signup');$('studentSpecialty').required=student&&mode==='signup'}
 function setMode(v){mode=v;$('loginTab').classList.toggle('active',v==='login');$('signupTab').classList.toggle('active',v==='signup');$('nameField').classList.toggle('hidden',v!=='signup');$('phoneField').classList.toggle('hidden',v!=='signup');$('roleField').classList.toggle('hidden',v!=='signup');updateSignupRole();$('authSubmit').textContent=v==='login'?'تسجيل الدخول':'إنشاء الحساب';$('password').autocomplete=v==='login'?'current-password':'new-password';if(v==='signup')loadSignupSpecialties()}
 $('loginTab').onclick=()=>setMode('login');$('signupTab').onclick=()=>setMode('signup');$('signupRole').onchange=updateSignupRole;
-$('authForm').onsubmit=async e=>{e.preventDefault();const b=$('authSubmit');busy(b,true);try{const email=$('email').value.trim(),password=$('password').value;if(mode==='login'){await auth.signInWithEmailAndPassword(email,password)}else{const name=$('name').value.trim().replace(/\s+/g,' '),phone=$('phone').value.trim();if(name.split(' ').filter(Boolean).length<4)throw Error('يرجى إدخال الاسم الرباعي كاملاً.');if(!phone)throw Error('يرجى إدخال رقم الهاتف.');const role=$('signupRole').value,specialty=role==='student'?$('studentSpecialty').value:'';if(role==='student'&&!specialty)throw Error('يرجى اختيار التخصص.');const c=await auth.createUserWithEmailAndPassword(email,password);await c.user.updateProfile({displayName:name});localStorage.setItem('cems_pending_'+c.user.uid,JSON.stringify({name,phone,role,specialty}));auth.languageCode='ar';const idToken=await c.user.getIdToken(true);const mailRes=await fetch('/.netlify/functions/attendance',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+idToken},body:JSON.stringify({action:'sendVerification'})});const mailOut=await mailRes.json().catch(()=>({}));if(!mailRes.ok)throw Error(mailOut.error||'تعذر إرسال رسالة التأكيد.');await auth.signOut();setMode('login');showGuidance('تم إنشاء الحساب بنجاح','أرسلنا رسالة تأكيد إلى '+email+'. أكّد بريدك الإلكتروني قبل تسجيل الدخول.', ['افتح تطبيق Gmail أو صندوق بريدك الإلكتروني.','ابحث عن رسالة تأكيد الحساب من جامعة CEMS.','اضغط زر «تأكيد البريد الإلكتروني» داخل الرسالة.','ارجع إلى التطبيق وسجّل الدخول بنفس البريد وكلمة المرور.'],'success')}}catch(x){toast(authErrorMessage(x),'error')}finally{busy(b,false)}};
+async function submitAuth(e){
+ if(e)e.preventDefault();
+ const form=$('authForm'), b=$('authSubmit');
+ if(!form.reportValidity())return;
+ if(b.dataset.submitting==='1')return;
+ b.dataset.submitting='1';busy(b,true);
+ try{
+  const email=$('email').value.trim(),password=$('password').value;
+  if(mode==='login'){
+   if(!email||!password)throw Error('أدخل البريد الإلكتروني وكلمة المرور.');
+   await auth.signInWithEmailAndPassword(email,password);
+   return;
+  }
+  const name=$('name').value.trim().replace(/\\s+/g,' '),phone=$('phone').value.trim();
+  if(name.split(' ').filter(Boolean).length<4)throw Error('يرجى إدخال الاسم الرباعي كاملاً.');
+  if(!phone)throw Error('يرجى إدخال رقم الهاتف.');
+  const role=$('signupRole').value,specialty=role==='student'?$('studentSpecialty').value:'';
+  if(role==='student'&&!specialty)throw Error('يرجى اختيار التخصص.');
+  const c=await auth.createUserWithEmailAndPassword(email,password);
+  await c.user.updateProfile({displayName:name});
+  localStorage.setItem('cems_pending_'+c.user.uid,JSON.stringify({name,phone,role,specialty}));
+  auth.languageCode='ar';
+  const idToken=await c.user.getIdToken(true);
+  const mailRes=await fetch('/.netlify/functions/attendance',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+idToken},body:JSON.stringify({action:'sendVerification'})});
+  const mailOut=await mailRes.json().catch(()=>({}));
+  if(!mailRes.ok)throw Error(mailOut.error||'تعذر إرسال رسالة التأكيد.');
+  await auth.signOut();setMode('login');
+  showGuidance('تم إنشاء الحساب بنجاح','أرسلنا رسالة تأكيد إلى '+email+'. أكّد بريدك الإلكتروني قبل تسجيل الدخول.',['افتح تطبيق Gmail أو صندوق بريدك الإلكتروني.','ابحث عن رسالة تأكيد الحساب من جامعة CEMS.','اضغط زر «تأكيد البريد الإلكتروني» داخل الرسالة.','ارجع إلى التطبيق وسجّل الدخول بنفس البريد وكلمة المرور.'],'success');
+ }catch(x){toast(authErrorMessage(x),'error')}
+ finally{busy(b,false);delete b.dataset.submitting}
+}
+$('authForm').addEventListener('submit',submitAuth);
+$('authSubmit').addEventListener('click',e=>{
+ if($('authSubmit').type!=='button')return;
+ submitAuth(e);
+});
 $('reset').onclick=async()=>{const email=$('email').value.trim();if(!email)return toast('يرجى إدخال البريد الإلكتروني أولاً.');try{await auth.sendPasswordResetEmail(email);showGuidance('تم إرسال رابط إعادة تعيين كلمة المرور','أرسلنا رسالة إلى '+email+'. اتبع الخطوات التالية لتعيين كلمة مرور جديدة.', ['افتح تطبيق Gmail أو صندوق بريدك الإلكتروني.','افتح رسالة إعادة تعيين كلمة المرور من Firebase.','اضغط رابط إعادة التعيين داخل الرسالة.','اكتب كلمة مرور جديدة واحفظها.','ارجع إلى التطبيق وسجّل الدخول بكلمة المرور الجديدة.'],'success')}catch(e){toast(authErrorMessage(e),'error')}};
 $('logout').onclick=()=>auth.signOut();
 // زر معلومات التطبيق مربوط في وحدة اللغة بالأسفل.
