@@ -167,8 +167,8 @@ async function sessionStatus(user,b) {
   const s=snap.data();
   if(s.doctorUid!==user.uid) throw Object.assign(new Error('الجلسة لا تخصك.'),{status:403});
   if(s.status!=='active') return json({ok:true,status:s.status,presentCount:0});
-  const records=await db().collection(RECORDS).where('sessionId','==',id).get();
-  return json({ok:true,status:s.status,presentCount:records.size});
+  const countSnapshot=await db().collection(RECORDS).where('sessionId','==',id).count().get();
+  return json({ok:true,status:s.status,presentCount:countSnapshot.data().count});
 }
 async function scan(user,b) {
   role(user,['student']);
