@@ -7,6 +7,7 @@ import nodemailer from 'nodemailer';
 const PROJECT = 'cems-lectures';
 const OWNER_EMAIL = 'abra40651@gmail.com';
 const COURSES = 'cems_v2_doctorCourses';
+const SPECIALTIES = 'cems_v2_specialties';
 const SESSIONS = 'cems_v2_attendanceSessions';
 const RECORDS = 'cems_v2_attendanceRecords';
 const TOKEN_TTL_MS = 30_000;
@@ -26,7 +27,8 @@ async function createProfile(request,b) {
   if(name.split(' ').filter(Boolean).length<4||!phone) throw Object.assign(new Error('أكمل الاسم الرباعي ورقم الهاتف.'),{status:400});
   const ref=db().collection('cems_v2_users').doc(claims.uid), existing=await ref.get();
   if(existing.exists) return json(existing.data());
-  const data={name,phone,email:String(claims.email||'').toLowerCase(),role:roleName,status:'active',createdAt:FieldValue.serverTimestamp()};
+  const specialty=roleName==='student'?clean(b.specialty,100):'';if(roleName==='student'){if(!specialty)throw Object.assign(new Error('يرجى اختيار التخصص.'),{status:400});const match=await db().collection(SPECIALTIES).where('name','==',specialty).limit(1).get();if(match.empty)throw Object.assign(new Error('التخصص المختار غير متاح.'),{status:400});}
+  const data={name,phone,email:String(claims.email||'').toLowerCase(),role:roleName,specialty,status:'active',createdAt:FieldValue.serverTimestamp()};
   await ref.create(data);
   return json({...data,createdAt:null});
 }
@@ -80,11 +82,11 @@ function clean(v,max=120){return String(v??'').trim().replace(/\s+/g,' ').slice(
 function validYear(v){const y=clean(v,40);return y.length>0;}
 async function startSession(user,b) {
   role(user,['doctor']);
-  const department=clean(b.department,100), year=clean(b.year,40), subject=clean(b.subject,120), lectureTitle=clean(b.lectureTitle,180);
-  if(!department||!year||!subject||!lectureTitle) return fail('أكمل بيانات التخصص والسنة والمادة وعنوان المحاضرة.');
+  const year=clean(b.year,40), subject=clean(b.subject,120), lectureTitle=clean(b.lectureTitle,180);
+  if(!year||!subject||!lectureTitle) return fail('أكمل بيانات السنة والمادة وعنوان المحاضرة.');
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean(user.reportEmail,254))) return fail('احفظ بريد استلام صحيحاً من إعدادات الدكتور أولاً.');
   const token=newToken(), now=Date.now(), ref=db().collection(SESSIONS).doc();
-  await ref.create({doctorUid:user.uid,doctorName:clean(user.name,120),department,year,subject,lectureTitle,status:'active',tokenHash:sha(token),tokenExpiresAt:Timestamp.fromMillis(now+TOKEN_TTL_MS),startedAt:FieldValue.serverTimestamp(),createdAt:FieldValue.serverTimestamp()});
+  await ref.create({doctorUid:user.uid,doctorName:clean(user.name,120),year,subject,lectureTitle,status:'active',tokenHash:sha(token),tokenExpiresAt:Timestamp.fromMillis(now+TOKEN_TTL_MS),startedAt:FieldValue.serverTimestamp(),createdAt:FieldValue.serverTimestamp()});
   return json({sessionId:ref.id,qr:{sessionId:ref.id,token},tokenExpiresAt:now+TOKEN_TTL_MS});
 }
 async function setReportEmail(user,b) {
@@ -111,7 +113,7 @@ async function resumeSession(user,b) {
     if(!snap.exists)throw Object.assign(new Error('الجلسة غير موجودة أو انتهت.'),{status:404});
     const s=snap.data();
     if(s.doctorUid!==user.uid||s.status!=='active')throw Object.assign(new Error('الجلسة غير نشطة أو لا تخصك.'),{status:403});
-    sessionData={department:s.department,year:s.year,subject:s.subject,lectureTitle:s.lectureTitle};
+    sessionData={year:s.year,subject:s.subject,lectureTitle:s.lectureTitle};
     tx.update(ref,{tokenHash:sha(token),tokenExpiresAt:Timestamp.fromMillis(now+TOKEN_TTL_MS)});
   });
   return json({ok:true,qr:{sessionId:id,token},session:sessionData,tokenExpiresAt:now+TOKEN_TTL_MS});
@@ -139,7 +141,7 @@ async function scan(user,b) {
     if(s.status!=='active')throw Object.assign(new Error('الدكتور أنهى الجلسة.'),{status:410});
     if(!s.tokenExpiresAt||s.tokenExpiresAt.toMillis()<=now||!sameHash(s.tokenHash,sha(token)))throw Object.assign(new Error('رمز QR انتهت صلاحيته. اطلب الرمز الحالي.'),{status:410});
     if(rs.exists)throw Object.assign(new Error('حضورك مسجل مسبقاً.'),{status:409});
-    tx.create(recordRef,{sessionId,uid:user.uid,doctorUid:s.doctorUid,name:clean(user.name,120),attendedAt:FieldValue.serverTimestamp(),status:'present'});
+    tx.create(recordRef,{sessionId,uid:user.uid,doctorUid:s.doctorUid,name:clean(user.name,120),specialty:clean(user.specialty,100),attendedAt:FieldValue.serverTimestamp(),status:'present'});
   });
   return json({ok:true});
 }
@@ -150,7 +152,7 @@ async function getReport(sessionId) {
   const doctorSnap=s.doctorUid?await db().collection('cems_v2_users').doc(s.doctorUid).get():null;
   const registeredDoctorName=doctorSnap?.exists?clean(doctorSnap.data().name||doctorSnap.data().displayName,120):'';
   const doctorName=registeredDoctorName||clean(s.doctorName,120)||'غير محدد';
-  const present=rs.docs.map(d=>({name:clean(d.data().name,120),uid:d.data().uid,attendedAt:d.data().attendedAt?.toDate?.()?.toISOString?.()||null})).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+  const present=rs.docs.map(d=>({name:clean(d.data().name,120),specialty:clean(d.data().specialty,100)||'غير محدد',uid:d.data().uid,attendedAt:d.data().attendedAt?.toDate?.()?.toISOString?.()||null})).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
   return {sessionId,...s,doctorName,startedAt:s.startedAt?.toDate?.()?.toISOString?.()||null,endedAt:s.endedAt?.toDate?.()?.toISOString?.()||null,present,presentCount:present.length};
 }
 function dateTime(value) {
@@ -160,8 +162,8 @@ function dateTime(value) {
 function htmlEscape(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function sendReport(report,email) {
   if(!process.env.SMTP_USER||!process.env.SMTP_PASS) return {sent:false,reason:'mail_not_configured'};
-  const rows=report.present.map((p,i)=>'<tr><td style="padding:10px;border-bottom:1px solid #e8edf5;color:#64748b">'+(i+1)+'</td><td style="padding:10px;border-bottom:1px solid #e8edf5;font-weight:600">'+htmlEscape(p.name)+'</td></tr>').join('');
-  const html='<div dir="rtl" style="font-family:Arial,sans-serif;background:#f4f7fb;padding:24px;color:#172033"><div style="max-width:680px;margin:auto;background:#fff;border:1px solid #e5eaf2;border-radius:18px;overflow:hidden"><div style="background:#173b68;color:#fff;padding:24px"><div style="font-size:13px;opacity:.85">جامعة CEMS</div><h2 style="margin:8px 0">تقرير حضور المحاضرة</h2><p style="margin:0;opacity:.9">السلام عليكم، تجدون أدناه تقرير جلسة الحضور.</p></div><div style="padding:22px"><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><td style="padding:8px;color:#64748b">المادة</td><td style="padding:8px;font-weight:bold">'+htmlEscape(report.subject)+'</td></tr><tr><td style="padding:8px;color:#64748b">التخصص</td><td style="padding:8px">'+htmlEscape(report.department)+'</td></tr><tr><td style="padding:8px;color:#64748b">السنة</td><td style="padding:8px">'+htmlEscape(report.year)+'</td></tr><tr><td style="padding:8px;color:#64748b">عنوان المحاضرة</td><td style="padding:8px">'+htmlEscape(report.lectureTitle)+'</td></tr><tr><td style="padding:8px;color:#64748b">الدكتور (الاسم المسجّل بالتطبيق)</td><td style="padding:8px">'+htmlEscape(report.doctorName)+'</td></tr><tr><td style="padding:8px;color:#64748b">تاريخ ووقت إغلاق الجلسة (السودان)</td><td style="padding:8px">'+htmlEscape(dateTime(report.endedAt))+'</td></tr></table><h3 style="margin:22px 0 8px">الحاضرون — '+report.presentCount+'</h3><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:right;padding:10px;background:#f2f5fa">م</th><th style="text-align:right;padding:10px;background:#f2f5fa">الاسم الرباعي</th></tr></thead><tbody>'+rows+'</tbody></table><p style="margin-top:24px;color:#64748b;font-size:12px">معرّف الجلسة: '+htmlEscape(report.sessionId)+'</p><p style="text-align:center;margin:24px 0 0;color:#173b68;font-weight:bold">جامعة CEMS — شؤون الطلاب</p></div></div></div>';
+  const rows=report.present.map((p,i)=>'<tr><td style="padding:10px;border-bottom:1px solid #e8edf5;color:#64748b">'+(i+1)+'</td><td style="padding:10px;border-bottom:1px solid #e8edf5;font-weight:600">'+htmlEscape(p.name)+'</td><td style="padding:10px;border-bottom:1px solid #e8edf5">'+htmlEscape(p.specialty||'غير محدد')+'</td></tr>').join('');
+  const html='<div dir="rtl" style="font-family:Arial,sans-serif;background:#f4f7fb;padding:24px;color:#172033"><div style="max-width:680px;margin:auto;background:#fff;border:1px solid #e5eaf2;border-radius:18px;overflow:hidden"><div style="background:#173b68;color:#fff;padding:24px"><div style="font-size:13px;opacity:.85">جامعة CEMS</div><h2 style="margin:8px 0">تقرير حضور المحاضرة</h2><p style="margin:0;opacity:.9">السلام عليكم، تجدون أدناه تقرير جلسة الحضور.</p></div><div style="padding:22px"><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><td style="padding:8px;color:#64748b">المادة</td><td style="padding:8px;font-weight:bold">'+htmlEscape(report.subject)+'</td></tr><tr><td style="padding:8px;color:#64748b">السنة</td><td style="padding:8px">'+htmlEscape(report.year)+'</td></tr><tr><td style="padding:8px;color:#64748b">عنوان المحاضرة</td><td style="padding:8px">'+htmlEscape(report.lectureTitle)+'</td></tr><tr><td style="padding:8px;color:#64748b">الدكتور (الاسم المسجّل بالتطبيق)</td><td style="padding:8px">'+htmlEscape(report.doctorName)+'</td></tr><tr><td style="padding:8px;color:#64748b">تاريخ ووقت إغلاق الجلسة (السودان)</td><td style="padding:8px">'+htmlEscape(dateTime(report.endedAt))+'</td></tr></table><h3 style="margin:22px 0 8px">الحاضرون — '+report.presentCount+'</h3><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:right;padding:10px;background:#f2f5fa">م</th><th style="text-align:right;padding:10px;background:#f2f5fa">الاسم الرباعي</th><th style="text-align:right;padding:10px;background:#f2f5fa">التخصص</th></tr></thead><tbody>'+rows+'</tbody></table><p style="margin-top:24px;color:#64748b;font-size:12px">معرّف الجلسة: '+htmlEscape(report.sessionId)+'</p><p style="text-align:center;margin:24px 0 0;color:#173b68;font-weight:bold">جامعة CEMS — شؤون الطلاب</p></div></div></div>';
   const info=await mailer().sendMail({from:mailFrom(),to:email,subject:'تقرير حضور - '+report.subject+' - السنة '+report.year+' - '+dateTime(report.endedAt),html});
   const accepted=(info.accepted||[]).some(address=>String(address).toLowerCase()===String(email).toLowerCase());
   console.log('CEMS attendance report email result:',JSON.stringify({to:email,accepted,rejected:(info.rejected||[]).length,messageId:info.messageId||null}));
@@ -254,6 +256,10 @@ async function ownerListUsers(user) {
   users.sort((x,y)=>x.name.localeCompare(y.name,'ar'));
   return json({ok:true,users});
 }
+async function listSpecialties(){const snap=await db().collection(SPECIALTIES).orderBy('name').get();return json({ok:true,specialties:snap.docs.map(d=>({id:d.id,name:clean(d.data().name,100)}))});}
+async function ownerListSpecialties(user){if(!user.owner)throw Object.assign(new Error('هذه العملية متاحة للمالك فقط.'),{status:403});return await listSpecialties();}
+async function ownerAddSpecialty(user,b){if(!user.owner)throw Object.assign(new Error('هذه العملية متاحة للمالك فقط.'),{status:403});const name=clean(b.name,100);if(!name)return fail('اكتب اسم التخصص.');const id=sha(name.toLocaleLowerCase('ar')).slice(0,32);await db().collection(SPECIALTIES).doc(id).set({name,createdAt:FieldValue.serverTimestamp()});return json({ok:true,id,name});}
+async function ownerDeleteSpecialty(user,b){if(!user.owner)throw Object.assign(new Error('هذه العملية متاحة للمالك فقط.'),{status:403});const id=clean(b.id,100);if(!id)return fail('معرّف التخصص غير صحيح.');await db().collection(SPECIALTIES).doc(id).delete();return json({ok:true});}
 async function ownerDeleteAllSessions(user,b) {
   if(!user.owner) throw Object.assign(new Error('هذه العملية متاحة للمالك فقط.'),{status:403});
   if(b.confirm!==true) throw Object.assign(new Error('يلزم تأكيد الحذف.'),{status:400});
@@ -271,7 +277,7 @@ async function ownerDeleteAllAttendance(user,b) {
 async function pendingReports(user) {
   role(user,['doctor']);
   const snap=await db().collection(SESSIONS).where('doctorUid','==',user.uid).get();
-  const reports=snap.docs.filter(d=>d.data().status==='ended'&&!d.data().reportEmailSentAt).map(d=>{const s=d.data();return {sessionId:d.id,subject:s.subject,department:s.department,year:s.year,lectureTitle:s.lectureTitle,endedAt:s.endedAt?.toDate?.()?.toISOString?.()||null};}).sort((x,y)=>(y.endedAt||'').localeCompare(x.endedAt||''));
+  const reports=snap.docs.filter(d=>d.data().status==='ended'&&!d.data().reportEmailSentAt).map(d=>{const s=d.data();return {sessionId:d.id,subject:s.subject,year:s.year,lectureTitle:s.lectureTitle,endedAt:s.endedAt?.toDate?.()?.toISOString?.()||null};}).sort((x,y)=>(y.endedAt||'').localeCompare(x.endedAt||''));
   return json({ok:true,reports});
 }
 async function retryReport(user,b) {
@@ -309,6 +315,7 @@ export default async request=>{
     if(!body||typeof body!=='object'||Array.isArray(body))return fail('بيانات الطلب غير صحيحة.');
     if(body.action==='sendVerification') return await sendVerificationRequest(request);
     if(body.action==='createProfile') return await createProfile(request,body);
+    if(body.action==='listSpecialties') return await listSpecialties();
     const user=await signedIn(request);
     switch(body.action) {
       case 'start':return await startSession(user,body);
@@ -317,6 +324,9 @@ export default async request=>{
       case 'resume':return await resumeSession(user,body);
       case 'status':return await sessionStatus(user,body);
       case 'ownerListUsers':return await ownerListUsers(user);
+      case 'ownerListSpecialties':return await ownerListSpecialties(user);
+      case 'ownerAddSpecialty':return await ownerAddSpecialty(user,body);
+      case 'ownerDeleteSpecialty':return await ownerDeleteSpecialty(user,body);
       case 'ownerDeleteUser':return await deleteOwnerUser(user,body);
       case 'ownerDeleteAllStudents':return await deleteAllOwnerUsers(user,'student',body);
       case 'ownerDeleteAllDoctors':return await deleteAllOwnerUsers(user,'doctor',body);
