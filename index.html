@@ -202,6 +202,38 @@ const translations = [
 ['اضغط رابط إعادة التعيين داخل الرسالة.','Select the reset link in the email.'],
 ['اكتب كلمة مرور جديدة واحفظها.','Enter and save a new password.'],
 ['ارجع إلى التطبيق وسجّل الدخول بكلمة المرور الجديدة.','Return to the app and sign in with your new password.'],
+['قيمة مفتاح Firebase ليست JSON صالحاً.','The Firebase service key is not valid JSON.'],
+['متغير FIREBASE_SERVICE_ACCOUNT_JSON غير متاح.','FIREBASE_SERVICE_ACCOUNT_JSON is not configured.'],
+['مفتاح الخدمة لا يطابق مشروع cems-lectures أو بياناته ناقصة.','The service key does not match the cems-lectures project or is incomplete.'],
+['خادم البريد لم يقبل عنوان البريد المستلم. راجع البريد المكتوب.','The mail server did not accept the recipient address. Check the email address.'],
+['الحساب لا يحتوي على بريد إلكتروني.','This account has no email address.'],
+['لا يوجد حساب بهذا البريد الإلكتروني.','No account exists for this email address.'],
+['كلمة المرور غير صحيحة.','The password is incorrect.'],
+['هذا البريد الإلكتروني مسجل بالفعل. جرّب تسجيل الدخول.','This email is already registered. Try signing in.'],
+['كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل.','Password is too weak. Use at least 6 characters.'],
+['صيغة البريد الإلكتروني غير صحيحة.','The email address format is invalid.'],
+['محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.','Too many attempts. Wait a moment and try again.'],
+['تعذر الاتصال بالإنترنت. تحقق من الاتصال وحاول مجدداً.','Could not connect to the internet. Check your connection and try again.'],
+['تم تعطيل هذا الحساب. تواصل مع إدارة النظام.','This account has been disabled. Contact the system administrator.'],
+['لا يوجد بريد استلام محفوظ. احفظ البريد ثم أعد إرسال التقرير.','No recipient email is saved. Save an email address, then retry the report.'],
+['لم يتم العثور على التقرير أو تم إرساله وحذفه.','The report was not found or has already been sent and cleaned up.'],
+['أنهِ الجلسة أولاً قبل إعادة إرسال التقرير.','End the session before retrying the report.'],
+['الجلسة لا تخصك.','This session does not belong to you.'],
+['جلسة الحضور غير موجودة.','Attendance session not found.'],
+['الدكتور أنهى الجلسة.','The instructor has ended the session.'],
+['البيانات غير صحيحة.','The provided data is invalid.'],
+['أكمل بيانات التخصص والسنة والمادة وعنوان المحاضرة.','Complete the department, year, course, and lecture title.'],
+['احفظ بريد استلام صحيحاً من إعدادات الدكتور أولاً.','Save a valid report recipient email in instructor settings first.'],
+['أدخل بريداً إلكترونياً صحيحاً.','Enter a valid email address.'],
+['طريقة الطلب غير مدعومة.','Request method not supported.'],
+['بيانات الطلب غير صحيحة.','Request data is invalid.'],
+['الحساب غير موجود.','Account not found.'],
+['تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.','A password reset link has been sent to your email.'],
+['لا توجد تقارير معلّقة حالياً.','There are no pending reports.'],
+['الحضور محفوظ حتى نجاح الإرسال.','Attendance data is saved until the report is sent successfully.'],
+['تعذر تشغيل الكاميرا:','Could not start the camera:'],
+['الجلسة منتهية','Session ended']
+,
 ['بوابة تسجيل وإدارة الحضور الأكاديمي.','Academic attendance registration and management portal.'],
 ['الجهة المشرفة','Supervising institution'],['التواصل مع المطوّر عبر واتساب','Contact the developer on WhatsApp'],
 ['تقرير حضور','Attendance report'],['الحضور محفوظ حتى نجاح الإرسال.','Attendance data is saved until the report is sent successfully.'],
@@ -248,7 +280,7 @@ function translateText(value,target=language){
 }
 function applyLanguage(){
  document.documentElement.lang=language;document.documentElement.dir=language==='ar'?'rtl':'ltr';
- document.body.style.direction=language==='ar'?'rtl':'ltr';
+ document.body.style.direction=language==='ar'?'rtl':'ltr';document.title=language==='ar'?'نظام الحضور الإلكتروني | كلية العلوم الهندسية والطبية':'University Attendance System | College of Engineering and Medical Sciences';const description=document.querySelector('meta[name="description"]');if(description)description.content=language==='ar'?'نظام الحضور الإلكتروني بكلية العلوم الهندسية والطبية – الخرطوم.':'Electronic attendance system for the College of Engineering and Medical Sciences – Khartoum.';
  const button=document.getElementById('languageBtn');if(button)button.textContent=language==='ar'?'English':'العربية';
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  let node;while((node=walker.nextNode())){const next=translateText(node.nodeValue);if(next!==node.nodeValue)node.nodeValue=next;}
@@ -300,7 +332,7 @@ window.authErrorMessage=function(error){
 };
 const langButton=document.getElementById('languageBtn');
 if(langButton)langButton.addEventListener('click',()=>{language=language==='ar'?'en':'ar';localStorage.setItem(languageKey,language);applyLanguage();});
-const observer=new MutationObserver(records=>{for(const r of records){if(r.type==='childList'){r.addedNodes.forEach(n=>{if(n.nodeType===Node.TEXT_NODE)n.nodeValue=translateText(n.nodeValue);else if(n.nodeType===Node.ELEMENT_NODE){const walker=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let t;while((t=walker.nextNode()))t.nodeValue=translateText(t.nodeValue);}})}else if(r.type==='characterData'){const v=translateText(r.target.nodeValue);if(v!==r.target.nodeValue)r.target.nodeValue=v;}}});
+const observer=new MutationObserver(records=>{for(const r of records){if(r.type==='childList'){r.addedNodes.forEach(n=>{if(n.nodeType===Node.TEXT_NODE)n.nodeValue=translateText(n.nodeValue);else if(n.nodeType===Node.ELEMENT_NODE){const walker=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let t;while((t=walker.nextNode()))t.nodeValue=translateText(t.nodeValue);const attrs=[n,...n.querySelectorAll('[placeholder],[aria-label],[title]')];attrs.forEach(el=>{for(const a of ['placeholder','aria-label','title'])if(el.hasAttribute(a))el.setAttribute(a,translateText(el.getAttribute(a)));});}})}else if(r.type==='characterData'){const v=translateText(r.target.nodeValue);if(v!==r.target.nodeValue)r.target.nodeValue=v;}}});
 observer.observe(document.body,{subtree:true,childList:true,characterData:true});
 applyLanguage();
 })();
