@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
@@ -17,9 +17,6 @@ function mailer() {
   return nodemailer.createTransport({host,port,secure:port===465,auth:{user,pass}});
 }
 function mailFrom(){const address=process.env.SMTP_FROM_EMAIL||process.env.SMTP_USER;const name=process.env.SMTP_FROM_NAME||'جامعة CEMS';if(!address)throw new Error('SMTP_FROM_EMAIL غير مضبوط.');return {address,name};}
-const DOCTOR_ACTIVATIONS='cems_v2_doctorActivations';
-const DOCTOR_ACTIVATION_CUTOFF_MS=Date.parse('2027-01-01T00:00:00Z');
-const DOCTOR_ACTIVATION_TTL_MS=60*60*1000;
 async function createProfile(request,b) {
   const token=(request.headers.get('authorization')||'').replace(/^Bearer\s+/i,'');
   if(!token) throw Object.assign(new Error('سجّل الدخول أولاً.'),{status:401});
@@ -29,47 +26,9 @@ async function createProfile(request,b) {
   if(name.split(' ').filter(Boolean).length<4||!phone) throw Object.assign(new Error('أكمل الاسم الرباعي ورقم الهاتف.'),{status:400});
   const ref=db().collection('cems_v2_users').doc(claims.uid), existing=await ref.get();
   if(existing.exists) return json(existing.data());
-  const data={name,phone,email:String(claims.email||'').toLowerCase(),role:roleName,status:roleName==='doctor'?'pending_doctor_activation':'active',createdAt:FieldValue.serverTimestamp()};
+  const data={name,phone,email:String(claims.email||'').toLowerCase(),role:roleName,status:'active',createdAt:FieldValue.serverTimestamp()};
   await ref.create(data);
   return json({...data,createdAt:null});
-}
-async function createDoctorActivation(user,b) {
-  if(!user.owner) throw Object.assign(new Error('إصدار رموز التفعيل متاح للمالك فقط.'),{status:403});
-  const uid=clean(b.uid,128);
-  if(!uid||uid===user.uid) throw Object.assign(new Error('الحساب المحدد غير صالح.'),{status:400});
-  const userRef=db().collection('cems_v2_users').doc(uid), activationRef=db().collection(DOCTOR_ACTIVATIONS).doc(uid);
-  const target=await userRef.get();
-  if(!target.exists||target.data().role!=='doctor'||target.data().doctorActivatedAt) throw Object.assign(new Error('حساب الدكتور غير موجود أو مفعل بالفعل.'),{status:409});
-  const code=String(randomInt(100000,1000000)), now=Date.now();
-  await activationRef.set({uid,codeHash:sha(uid+':'+code),attempts:0,locked:false,expiresAt:Timestamp.fromMillis(now+DOCTOR_ACTIVATION_TTL_MS),createdAt:FieldValue.serverTimestamp(),createdBy:user.uid});
-  return json({ok:true,code,expiresAt:now+DOCTOR_ACTIVATION_TTL_MS});
-}
-async function verifyDoctorActivation(request,b) {
-  const token=(request.headers.get('authorization')||'').replace(/^Bearer\s+/i,'');
-  if(!token) throw Object.assign(new Error('سجّل الدخول أولاً.'),{status:401});
-  const claims=await auth().verifyIdToken(token);
-  if(claims.email_verified!==true) throw Object.assign(new Error('أكد بريدك الإلكتروني أولاً.'),{status:403});
-  const uid=claims.uid, code=String(b.code||'').trim();
-  if(!/^\d{6}$/.test(code)) throw Object.assign(new Error('أدخل رمز التفعيل المكوّن من 6 أرقام.'),{status:400});
-  const userRef=db().collection('cems_v2_users').doc(uid), activationRef=db().collection(DOCTOR_ACTIVATIONS).doc(uid);
-  const result=await db().runTransaction(async tx=>{
-    const [userSnap,activationSnap]=await Promise.all([tx.get(userRef),tx.get(activationRef)]);
-    if(!userSnap.exists||userSnap.data().role!=='doctor'||userSnap.data().status!=='pending_doctor_activation') return {error:'هذا الحساب ليس بانتظار تفعيل الدكتور.',status:403};
-    if(!activationSnap.exists) return {error:'لا يوجد رمز تفعيل صالح لهذا الحساب. تواصل مع المطوّر لطلب رمز جديد.',status:404};
-    const a=activationSnap.data(), now=Date.now();
-    if(a.locked||Number(a.attempts||0)>=5) return {error:'تم إيقاف الرمز بعد محاولات خاطئة كثيرة. اطلب رمزاً جديداً عبر واتساب.',status:429};
-    if(!a.expiresAt||a.expiresAt.toMillis()<=now) {tx.delete(activationRef);return {error:'انتهت صلاحية الرمز. اطلب رمزاً جديداً عبر واتساب.',status:410};}
-    if(!sameHash(a.codeHash,sha(uid+':'+code))) {
-      const attempts=Number(a.attempts||0)+1;
-      tx.update(activationRef,{attempts,locked:attempts>=5});
-      return {error:attempts>=5?'تم إيقاف الرمز بعد 5 محاولات خاطئة. اطلب رمزاً جديداً.':'رمز التفعيل غير صحيح. حاول مرة أخرى.',status:attempts>=5?429:400};
-    }
-    tx.update(userRef,{status:'active',doctorActivatedAt:FieldValue.serverTimestamp()});
-    tx.delete(activationRef);
-    return {ok:true,status:'active'};
-  });
-  if(!result.ok) throw Object.assign(new Error(result.error),{status:result.status});
-  return json(result);
 }
 async function sendVerificationRequest(req) {
   const token=(req.headers.get('authorization')||'').replace(/^Bearer\s+/i,'');
@@ -110,10 +69,9 @@ async function signedIn(req) {
   user.owner=user.email===OWNER_EMAIL;
   if(!user.owner&&!user.emailVerified) throw Object.assign(new Error('أكد بريدك الإلكتروني أولاً.'),{status:403});
   if(user.status==='disabled') throw Object.assign(new Error('هذا الحساب معطّل.'),{status:403});
-  if(user.role==='doctor') {
-    const account=await auth().getUser(claims.uid), createdAt=Date.parse(account.metadata.creationTime||'');
-    const activationRequired=Number.isFinite(createdAt)&&createdAt>=DOCTOR_ACTIVATION_CUTOFF_MS;
-    if(user.status!=='active'||(activationRequired&&!user.doctorActivatedAt)) throw Object.assign(new Error('حساب الدكتور قيد التفعيل. أدخل رمز التفعيل الذي استلمته من إدارة النظام.'),{status:403});
+  if(user.role==='doctor'&&user.status==='pending_doctor_activation') {
+    await db().collection('cems_v2_users').doc(claims.uid).update({status:'active'});
+    user.status='active';
   }
   return user;
 }
@@ -351,7 +309,6 @@ export default async request=>{
     if(!body||typeof body!=='object'||Array.isArray(body))return fail('بيانات الطلب غير صحيحة.');
     if(body.action==='sendVerification') return await sendVerificationRequest(request);
     if(body.action==='createProfile') return await createProfile(request,body);
-    if(body.action==='verifyDoctorActivation') return await verifyDoctorActivation(request,body);
     const user=await signedIn(request);
     switch(body.action) {
       case 'start':return await startSession(user,body);
@@ -360,7 +317,6 @@ export default async request=>{
       case 'resume':return await resumeSession(user,body);
       case 'status':return await sessionStatus(user,body);
       case 'ownerListUsers':return await ownerListUsers(user);
-      case 'ownerCreateDoctorActivation':return await createDoctorActivation(user,body);
       case 'ownerDeleteUser':return await deleteOwnerUser(user,body);
       case 'ownerDeleteAllStudents':return await deleteAllOwnerUsers(user,'student',body);
       case 'ownerDeleteAllDoctors':return await deleteAllOwnerUsers(user,'doctor',body);
