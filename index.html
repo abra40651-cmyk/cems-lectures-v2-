@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f3f6fc;--card:#fff;--ink:#15233b;--muted:#71809a;--line:#e1e8f2;--primary:#2457a7;--soft:#eaf1ff;--good:#137b58;--bad:#bd3650;--shadow:0 12px 35px #152c5010}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,system-ui,sans-serif;min-height:100vh}button,input,select{font:inherit}button{cursor:pointer;border:0}.wrap{width:min(100%,760px);margin:auto;padding:18px 14px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.brand{display:flex;align-items:center;gap:11px}.logo{width:44px;height:44px;border-radius:15px;background:var(--primary);color:white;display:grid;place-items:center;font-weight:800}.brand b{display:block;font-size:17px}.brand small{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:19px;margin:13px 0;box-shadow:var(--shadow)}.hero{background:linear-gradient(120deg,var(--primary),color-mix(in srgb,var(--primary),#8b7bea 38%));color:#fff;border-radius:25px;padding:23px;margin-bottom:16px}.hero h1{margin:0 0 5px;font-size:24px}.hero p{margin:0;color:#ffffffd9;font-size:14px}.muted{color:var(--muted);font-size:13px}.field{display:grid;gap:6px;margin:12px 0}.field label{font-weight:700;font-size:13px}.field input,.field select{width:100%;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--bg);color:var(--ink);outline:none}.field input:focus,.field select:focus{border-color:var(--primary)}.btn{background:var(--primary);color:#fff;padding:11px 16px;border-radius:13px;font-weight:700;transition:transform .16s,opacity .16s}.btn:active{transform:scale(.97)}.btn:disabled{opacity:.55}.btn.secondary{background:var(--soft);color:var(--primary)}.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}.btn.danger{background:#fff0f2;color:var(--bad)}.full{width:100%}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.list{display:grid;gap:9px}.item{border:1px solid var(--line);border-radius:15px;padding:13px;display:flex;align-items:center;gap:10px}.grow{flex:1;min-width:0}.item b{display:block}.item small{color:var(--muted)}.tag{background:var(--soft);color:var(--primary);border-radius:20px;padding:4px 9px;font-size:11px}.hidden{display:none!important}.auth{max-width:430px;margin:7vh auto}.tabs{display:flex;gap:7px;background:var(--bg);padding:5px;border-radius:13px}.tabs button{flex:1;background:transparent;padding:8px;border-radius:10px;color:var(--muted)}.tabs button.active{background:var(--card);color:var(--primary);box-shadow:var(--shadow)}.toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:50;background:#17243a;color:white;padding:11px 16px;border-radius:12px;max-width:90%;box-shadow:var(--shadow);font-size:13px}.qr{display:grid;place-items:center;background:white;border-radius:16px;padding:14px;margin:15px auto;width:max-content;max-width:100%}#qrCanvas img{max-width:100%;height:auto}.section-title{font-size:17px;margin:4px 0 12px}.theme-list{display:flex;gap:8px;flex-wrap:wrap}.swatch{width:32px;height:32px;border-radius:50%;border:3px solid white;box-shadow:0 0 0 1px var(--line)}.swatch.active{box-shadow:0 0 0 2px var(--primary)}.loading{text-align:center;padding:35px;color:var(--muted)}.spinner{display:inline-block;width:20px;height:20px;border:2px solid var(--line);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}@keyframes spin{to{transform:rotate(360deg)}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,system-ui,sans-serif;min-height:100vh}button,input,select{font:inherit}button{cursor:pointer;border:0}.wrap{width:min(100%,760px);margin:auto;padding:18px 14px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.brand{display:flex;align-items:center;gap:11px}.logo{width:44px;height:44px;border-radius:15px;background:var(--primary);color:white;display:grid;place-items:center;font-weight:800}.brand b{display:block;font-size:17px}.brand small{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:19px;margin:13px 0;box-shadow:var(--shadow)}.hero{background:linear-gradient(120deg,var(--primary),color-mix(in srgb,var(--primary),#8b7bea 38%));color:#fff;border-radius:25px;padding:23px;margin-bottom:16px}.hero h1{margin:0 0 5px;font-size:24px}.hero p{margin:0;color:#ffffffd9;font-size:14px}.muted{color:var(--muted);font-size:13px}.field{display:grid;gap:6px;margin:12px 0}.field label{font-weight:700;font-size:13px}.field input,.field select{width:100%;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--bg);color:var(--ink);outline:none}.field input:focus,.field select:focus{border-color:var(--primary)}.btn{background:var(--primary);color:#fff;padding:11px 16px;border-radius:13px;font-weight:700;transition:transform .16s,opacity .16s}.btn:active{transform:scale(.97)}.btn:disabled{opacity:.55}.btn.secondary{background:var(--soft);color:var(--primary)}.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}.btn.danger{background:#fff0f2;color:var(--bad)}.full{width:100%}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.list{display:grid;gap:9px}.item{border:1px solid var(--line);border-radius:15px;padding:13px;display:flex;align-items:center;gap:10px}.grow{flex:1;min-width:0}.item b{display:block}.item small{color:var(--muted)}.tag{background:var(--soft);color:var(--primary);border-radius:20px;padding:4px 9px;font-size:11px}.hidden{display:none!important}.auth{max-width:430px;margin:7vh auto}.tabs{display:flex;gap:7px;background:var(--bg);padding:5px;border-radius:13px}.tabs button{flex:1;background:transparent;padding:8px;border-radius:10px;color:var(--muted)}.tabs button.active{background:var(--card);color:var(--primary);box-shadow:var(--shadow)}.toast{position:fixed;top:auto;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:80;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:13px 17px;border-radius:16px;max-width:min(92%,520px);width:max-content;box-shadow:0 14px 40px #152c5026;font-size:13px;font-weight:700;text-align:start}.toast[data-kind="success"]{border-inline-start:4px solid var(--good)}.toast[data-kind="error"]{border-inline-start:4px solid var(--bad)}.toast[data-kind="info"]{border-inline-start:4px solid var(--primary)}.toast[data-kind="success"]::before{content:'✓';display:inline-grid;place-items:center;margin-inline-end:9px;width:21px;height:21px;border-radius:50%;background:#e8f7f0;color:#137b58}.toast[data-kind="error"]::before{content:'!';display:inline-grid;place-items:center;margin-inline-end:9px;width:21px;height:21px;border-radius:50%;background:#fff0f2;color:#bd3650}.dialog-backdrop{position:fixed;inset:0;z-index:100;background:#0d1b32a8;display:grid;place-items:center;padding:20px;backdrop-filter:blur(5px)}.dialog-backdrop.hidden{display:none}.dialog-card{width:min(100%,430px);max-height:85vh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:24px;box-shadow:0 24px 80px #06152d40;animation:cems-page-in .18s ease-out}.dialog-icon{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;background:var(--soft);color:var(--primary);font-size:26px;font-weight:800;margin-bottom:14px}.dialog-card h2{font-size:20px;margin:0 0 8px}.dialog-card p{color:var(--muted);line-height:1.9;margin:0 0 12px}.dialog-card ol{padding-inline-start:22px;line-height:2;margin:8px 0 20px}.dialog-card li{padding-inline-start:4px;margin:3px 0}.dialog-card .btn{margin-top:5px}.qr{display:grid;place-items:center;background:white;border-radius:16px;padding:14px;margin:15px auto;width:max-content;max-width:100%}#qrCanvas img{max-width:100%;height:auto}.section-title{font-size:17px;margin:4px 0 12px}.theme-list{display:flex;gap:8px;flex-wrap:wrap}.swatch{width:32px;height:32px;border-radius:50%;border:3px solid white;box-shadow:0 0 0 1px var(--line)}.swatch.active{box-shadow:0 0 0 2px var(--primary)}.loading{text-align:center;padding:35px;color:var(--muted)}.spinner{display:inline-block;width:20px;height:20px;border:2px solid var(--line);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}@keyframes spin{to{transform:rotate(360deg)}}
 /* CEMS motion system: GPU-friendly micro-interactions */
 #content{animation:cems-page-in .14s ease-out both}
 .item{transition:border-color .14s ease}
@@ -32,12 +32,13 @@
 .developer-link{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:40;display:inline-flex;align-items:center;justify-content:center;padding:5px 11px;border-radius:999px;background:#176b55;color:#fff;text-decoration:none;font-size:11px;font-weight:700;line-height:1.5;box-shadow:0 3px 12px #10213a24;transition:transform .12s ease,opacity .12s ease}
 .developer-link:active{transform:scale(.96)}
 @media(prefers-reduced-motion:reduce){.developer-link{transition:none}}
+.doctor-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.doctor-shortcuts button:last-child{grid-column:1/-1}.doctor-steps{padding-inline-start:22px;line-height:2;margin:8px 0 0;color:var(--muted);font-size:13px}.doctor-help{background:linear-gradient(145deg,var(--card),var(--soft))}.doctor-welcome{border-inline-start:4px solid var(--primary)}@media(max-width:380px){.doctor-shortcuts{grid-template-columns:1fr}.doctor-shortcuts button:last-child{grid-column:auto}}
 .institution-footer{margin:22px 0 4px;padding:13px 10px;text-align:center;color:var(--muted);font-size:11px;line-height:1.9;border-top:1px solid var(--line)}.institution-footer strong{display:block;color:var(--ink);font-size:12px;font-weight:800}.institution-footer span{display:block}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header class="top"><div class="brand"><div class="logo">C</div><div><b>CEMS Attendance</b><small>كلية العلوم الهندسية والطبية – الخرطوم</small></div></div><div class="row"><button id="themeBtn" class="btn ghost" type="button">الألوان</button><button id="logout" class="btn ghost hidden" type="button">خروج</button></div></header>
+<header class="top"><div class="brand"><div class="logo">C</div><div><b>CEMS Attendance</b><small>كلية العلوم الهندسية والطبية – الخرطوم</small></div></div><div class="row"><button id="languageBtn" class="btn ghost" type="button">English</button><button id="appInfoBtn" class="btn ghost" type="button">معلومات التطبيق</button><button id="themeBtn" class="btn ghost" type="button">الألوان</button><button id="logout" class="btn ghost hidden" type="button">خروج</button></div></header>
 <section id="authView" class="card auth">
 <div class="hero"><h1>نظام الحضور الإلكتروني</h1><p>كلية العلوم الهندسية والطبية – الخرطوم. يرجى تسجيل الدخول للوصول إلى خدمات الحضور.</p></div>
 <div class="tabs"><button id="loginTab" class="active" type="button">تسجيل الدخول</button><button id="signupTab" type="button">حساب جديد</button></div>
@@ -46,7 +47,7 @@
 </section>
 <main id="app" class="hidden"><div id="content" class="loading"><span class="spinner"></span></div></main>
 <div id="themePanel" class="card hidden"><b>اختر لون واجهة النظام</b><div class="theme-list" style="margin-top:12px"><button class="swatch" data-theme="blue" style="background:#2457a7" aria-label="أزرق"></button><button class="swatch" data-theme="green" style="background:#16765d" aria-label="أخضر"></button><button class="swatch" data-theme="purple" style="background:#6745a5" aria-label="بنفسجي"></button><button class="swatch" data-theme="teal" style="background:#087d87" aria-label="تركوازي"></button><button class="swatch" data-theme="orange" style="background:#b65b23" aria-label="برتقالي"></button></div></div>
-</div><footer class="institution-footer" aria-label="الجهة المشرفة"><strong>كلية العلوم الهندسية والطبية – الخرطوم</strong><span>نظام الحضور الإلكتروني · CEMS Attendance</span></footer><a class="developer-link" href="https://wa.me/249129305282" target="_blank" rel="noopener noreferrer" aria-label="التواصل مع المطوّر عبر واتساب">المطوّر</a><div id="toast" class="toast hidden"></div>
+</div><footer class="institution-footer" aria-label="الجهة المشرفة"><strong>كلية العلوم الهندسية والطبية – الخرطوم</strong><span>نظام الحضور الإلكتروني · CEMS Attendance</span></footer><a class="developer-link" href="https://wa.me/249129305282" target="_blank" rel="noopener noreferrer" aria-label="التواصل مع المطوّر عبر واتساب">المطوّر</a><div id="toast" class="toast hidden" role="status" aria-live="polite"></div><div id="appDialog" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><section class="dialog-card"><div class="dialog-icon" id="dialogIcon">✓</div><h2 id="dialogTitle"></h2><p id="dialogMessage"></p><ol id="dialogSteps"></ol><button id="dialogClose" class="btn full" type="button">تمام</button></section></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 'use strict';
@@ -55,29 +56,30 @@ firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.fi
 let me=null,profile=null,mode='login',scanner=null,qrTimer=null,statusTimer=null;
 const themes={blue:['#2457a7','#eaf1ff'],green:['#16765d','#e8f7f0'],purple:['#6745a5','#f1ebfb'],teal:['#087d87','#e5f7f7'],orange:['#b65b23','#fff0e5']};
 function applyTheme(key){const t=themes[key]||themes.blue;document.documentElement.style.setProperty('--primary',t[0]);document.documentElement.style.setProperty('--soft',t[1]);localStorage.setItem('cems_attendance_theme',key);document.querySelectorAll('.swatch').forEach(x=>x.classList.toggle('active',x.dataset.theme===key))}
-applyTheme(localStorage.getItem('cems_attendance_theme')||'blue');$('themeBtn').onclick=()=>$('themePanel').classList.toggle('hidden');document.querySelectorAll('.swatch').forEach(x=>x.onclick=()=>applyTheme(x.dataset.theme));
-function toast(s){$('toast').textContent=s;$('toast').classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.add('hidden'),3500)}
+applyTheme(localStorage.getItem('cems_attendance_theme')||'blue');auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(e=>console.warn('Persistent auth storage unavailable:',e));$('themeBtn').onclick=()=>$('themePanel').classList.toggle('hidden');document.querySelectorAll('.swatch').forEach(x=>x.onclick=()=>applyTheme(x.dataset.theme));
+function toast(s){const el=$('toast');el.textContent=s;el.dataset.kind='info';el.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.add('hidden'),3500)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function busy(b,on){if(!b)return;b.disabled=on;if(on){b.dataset.old=b.innerHTML;b.innerHTML='<span class="spinner"></span> جاري التنفيذ'}else if(b.dataset.old){b.innerHTML=b.dataset.old;delete b.dataset.old}}
 function show(html){stopScanner();if(qrTimer){clearInterval(qrTimer);qrTimer=null}if(statusTimer){clearInterval(statusTimer);statusTimer=null}$('content').innerHTML=html}
 function setMode(v){mode=v;$('loginTab').classList.toggle('active',v==='login');$('signupTab').classList.toggle('active',v==='signup');$('nameField').classList.toggle('hidden',v!=='signup');$('phoneField').classList.toggle('hidden',v!=='signup');$('roleField').classList.toggle('hidden',v!=='signup');$('roleWarning').classList.toggle('hidden',v!=='signup'||$('signupRole').value!=='doctor');$('authSubmit').textContent=v==='login'?'تسجيل الدخول':'إنشاء الحساب';$('password').autocomplete=v==='login'?'current-password':'new-password'}
 $('loginTab').onclick=()=>setMode('login');$('signupTab').onclick=()=>setMode('signup');$('signupRole').onchange=()=> $('roleWarning').classList.toggle('hidden',$('signupRole').value!=='doctor');
-$('authForm').onsubmit=async e=>{e.preventDefault();const b=$('authSubmit');busy(b,true);try{const email=$('email').value.trim(),password=$('password').value;if(mode==='login'){await auth.signInWithEmailAndPassword(email,password)}else{const name=$('name').value.trim().replace(/\s+/g,' '),phone=$('phone').value.trim();if(name.split(' ').filter(Boolean).length<4)throw Error('يرجى إدخال الاسم الرباعي كاملاً.');if(!phone)throw Error('يرجى إدخال رقم الهاتف.');const role=$('signupRole').value;const c=await auth.createUserWithEmailAndPassword(email,password);await c.user.updateProfile({displayName:name});localStorage.setItem('cems_pending_'+c.user.uid,JSON.stringify({name,phone,role}));auth.languageCode='ar';const idToken=await c.user.getIdToken(true);const mailRes=await fetch('/.netlify/functions/attendance',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+idToken},body:JSON.stringify({action:'sendVerification'})});const mailOut=await mailRes.json().catch(()=>({}));if(!mailRes.ok)throw Error(mailOut.error||'تعذر إرسال رسالة التأكيد.');await auth.signOut();toast('تم إرسال رابط تأكيد البريد الإلكتروني. يرجى تأكيد بريدك ثم تسجيل الدخول.');setMode('login')}}catch(x){toast(x.code==='auth/invalid-credential'?'البريد الإلكتروني أو كلمة المرور غير صحيحة.':x.message||'تعذّر إكمال العملية. يرجى المحاولة مرة أخرى.')}finally{busy(b,false)}};
-$('reset').onclick=async()=>{const email=$('email').value.trim();if(!email)return toast('يرجى إدخال البريد الإلكتروني أولاً.');try{await auth.sendPasswordResetEmail(email);toast('تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.')}catch(e){toast(e.message)}};
+$('authForm').onsubmit=async e=>{e.preventDefault();const b=$('authSubmit');busy(b,true);try{const email=$('email').value.trim(),password=$('password').value;if(mode==='login'){await auth.signInWithEmailAndPassword(email,password)}else{const name=$('name').value.trim().replace(/\s+/g,' '),phone=$('phone').value.trim();if(name.split(' ').filter(Boolean).length<4)throw Error('يرجى إدخال الاسم الرباعي كاملاً.');if(!phone)throw Error('يرجى إدخال رقم الهاتف.');const role=$('signupRole').value;const c=await auth.createUserWithEmailAndPassword(email,password);await c.user.updateProfile({displayName:name});localStorage.setItem('cems_pending_'+c.user.uid,JSON.stringify({name,phone,role}));auth.languageCode='ar';const idToken=await c.user.getIdToken(true);const mailRes=await fetch('/.netlify/functions/attendance',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+idToken},body:JSON.stringify({action:'sendVerification'})});const mailOut=await mailRes.json().catch(()=>({}));if(!mailRes.ok)throw Error(mailOut.error||'تعذر إرسال رسالة التأكيد.');await auth.signOut();setMode('login');showGuidance('تم إنشاء الحساب بنجاح','أرسلنا رسالة تأكيد إلى '+email+'. أكّد بريدك الإلكتروني قبل تسجيل الدخول.', ['افتح تطبيق Gmail أو صندوق بريدك الإلكتروني.','ابحث عن رسالة تأكيد الحساب من جامعة CEMS.','اضغط زر «تأكيد البريد الإلكتروني» داخل الرسالة.','ارجع إلى التطبيق وسجّل الدخول بنفس البريد وكلمة المرور.'],'success')}}catch(x){toast(authErrorMessage(x),'error')}finally{busy(b,false)}};
+$('reset').onclick=async()=>{const email=$('email').value.trim();if(!email)return toast('يرجى إدخال البريد الإلكتروني أولاً.');try{await auth.sendPasswordResetEmail(email);showGuidance('تم إرسال رابط إعادة تعيين كلمة المرور','أرسلنا رسالة إلى '+email+'. اتبع الخطوات التالية لتعيين كلمة مرور جديدة.', ['افتح تطبيق Gmail أو صندوق بريدك الإلكتروني.','افتح رسالة إعادة تعيين كلمة المرور من Firebase.','اضغط رابط إعادة التعيين داخل الرسالة.','اكتب كلمة مرور جديدة واحفظها.','ارجع إلى التطبيق وسجّل الدخول بكلمة المرور الجديدة.'],'success')}catch(e){toast(authErrorMessage(e),'error')}};
 $('logout').onclick=()=>auth.signOut();
+// زر معلومات التطبيق مربوط في وحدة اللغة بالأسفل.
 async function ensureProfile(user){const ref=db.collection('cems_v2_users').doc(user.uid),snap=await ref.get();if(snap.exists){profile=snap.data();return}let pending={};try{pending=JSON.parse(localStorage.getItem('cems_pending_'+user.uid)||'{}')}catch{}if(!pending.name||!pending.phone)throw Error('بيانات التسجيل غير مكتملة. يرجى مراجعة بيانات الحساب.');profile={name:pending.name,phone:pending.phone,email:user.email,role:pending.role==='doctor'?'doctor':'student',status:'active',createdAt:firebase.firestore.FieldValue.serverTimestamp()};await ref.set(profile);localStorage.removeItem('cems_pending_'+user.uid)}
-async function api(action,data={}){const token=await me.getIdToken(),res=await fetch('/.netlify/functions/attendance',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({action,...data})});const out=await res.json().catch(()=>({}));if(!res.ok)throw Error(out.error||'تعذّر تنفيذ الطلب. يرجى المحاولة مرة أخرى.');return out}
+async function api(action,data={}){let res,out;try{const token=await me.getIdToken();res=await fetch('/.netlify/functions/attendance',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({action,...data})})}catch(error){const e=new Error('تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.');e.network=true;throw e}try{out=await res.json()}catch(error){const e=new Error('وصل رد غير مكتمل من الخادم. حاول مرة أخرى.');e.network=true;throw e}if(!res.ok){const e=new Error(out.error||'تعذّر تنفيذ الطلب. يرجى المحاولة مرة أخرى.');e.status=res.status;throw e}return out}
 function homeShell(title,sub){return '<section class="hero"><h1>'+title+'</h1><p>'+sub+'</p></section>'}
 async function render(){if(!profile)return; $('logout').classList.remove('hidden');$('authView').classList.add('hidden');$('app').classList.remove('hidden');if(profile.status==='disabled'){await auth.signOut();return}
  if(profile.role==='doctor'||profile.role==='owner'){await renderDoctor();return}
  if(profile.role==='student'){renderStudent();return}
  show(homeShell('الحساب غير مفعّل','هذا الحساب ليس طالباً أو دكتوراً. تواصل مع مسؤول النظام.')+'<section class="card"><p class="muted">يجب تعيين نوع الحساب إلى طالب أو دكتور قبل استخدام بوابة الحضور.</p></section>');
 }
-function renderStudent(){show(homeShell('بوابة الطالب','امسح رمز الاستجابة السريعة (QR) المعروض من عضو هيئة التدريس لتسجيل حضورك.')+'<section class="card" style="text-align:center"><div style="font-size:42px">▦</div><h2>تسجيل الحضور</h2><p class="muted">اسمك: '+esc(profile.name)+'</p><button id="scanBtn" class="btn full">فتح الكاميرا ومسح QR</button><div id="reader" style="margin-top:16px"></div><p class="muted">يُسجّل حضورك مرة واحدة لكل جلسة.</p></section>');$('scanBtn').onclick=startScanner}
-function showStudentSuccess(){show(homeShell('تأكيد تسجيل الحضور','تم تسجيل حضورك في الجلسة بنجاح.')+'<section class="card" style="text-align:center;padding:30px 20px"><div style="width:76px;height:76px;border-radius:50%;background:#e8f7f0;color:#137b58;display:grid;place-items:center;font-size:42px;font-weight:800;margin:4px auto 16px">✓</div><h2 style="color:#137b58">تم تسجيل حضورك بنجاح</h2><p class="muted">اسمك: '+esc(profile.name)+'</p><p class="muted">حضورك محفوظ في النظام. ما محتاج تمسح الرمز مرة تانية.</p><button id="studentDone" class="btn full">تمام</button></section>');$('studentDone').onclick=renderStudent}
+function renderStudent(){show(homeShell('بوابة الطالب','امسح رمز الاستجابة السريعة (QR) المعروض من عضو هيئة التدريس لتسجيل حضورك.')+'<section class="card" style="text-align:center"><div style="font-size:42px">▦</div><h2>تسجيل الحضور</h2><p class="muted">اسمك: '+esc(profile.name)+'</p><p id="studentNetwork" class="muted" role="status" aria-live="polite"></p><button id="scanBtn" class="btn full">فتح الكاميرا ومسح QR</button><div id="reader" style="margin-top:16px"></div><p class="muted">يُسجّل حضورك مرة واحدة لكل جلسة.</p></section>');const update=()=>{const online=navigator.onLine;if($('studentNetwork'))$('studentNetwork').textContent=online?'الاتصال متاح. يمكنك مسح رمز الحضور.':'لا يوجد اتصال بالإنترنت. اتصل بالشبكة قبل تسجيل الحضور.';if($('scanBtn'))$('scanBtn').disabled=!online};window.ononline=update;window.onoffline=update;update();$('scanBtn').onclick=startScanner}
+function showStudentSuccess(already=false){const title=already?'حضورك مسجل مسبقاً':'تم تسجيل حضورك بنجاح';const detail=already?'حضورك كان مسجلاً في هذه الجلسة من قبل.':'حضورك محفوظ في النظام. ما محتاج تمسح الرمز مرة تانية.';show(homeShell('تأكيد تسجيل الحضور',title)+'<section class="card" style="text-align:center;padding:30px 20px"><div style="width:76px;height:76px;border-radius:50%;background:#e8f7f0;color:#137b58;display:grid;place-items:center;font-size:42px;font-weight:800;margin:4px auto 16px">✓</div><h2 style="color:#137b58">'+title+'</h2><p class="muted">اسمك: '+esc(profile.name)+'</p><p class="muted">'+detail+'</p><button id="studentDone" class="btn full">تمام</button></section>');$('studentDone').onclick=renderStudent}
 async function loadScript(src,id){if(document.getElementById(id))return;await new Promise((ok,no)=>{const s=document.createElement('script');s.id=id;s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function stopScanner(){if(scanner){const s=scanner;scanner=null;s.stop().catch(()=>{}).finally(()=>s.clear().catch(()=>{}))}}
-async function startScanner(){try{await loadScript('https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js','qr-lib');scanner=new Html5Qrcode('reader');$('scanBtn').disabled=true;let done=false;await scanner.start({facingMode:'environment'},{fps:7,qrbox:{width:210,height:210}},async raw=>{if(done)return;done=true;try{await scanner.stop();scanner=null;const data=JSON.parse(raw);await api('scan',data);showStudentSuccess()}catch(e){toast(e.message);renderStudent()}},()=>{})}catch(e){toast('تعذر تشغيل الكاميرا: '+e.message);$('scanBtn').disabled=false}}
+async function startScanner(){try{if(!navigator.onLine)throw new Error('لا يوجد اتصال بالإنترنت. اتصل بالشبكة قبل تسجيل الحضور.');await loadScript('https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js','qr-lib');scanner=new Html5Qrcode('reader');$('scanBtn').disabled=true;let done=false;await scanner.start({facingMode:'environment'},{fps:7,qrbox:{width:210,height:210}},async raw=>{if(done)return;done=true;try{await scanner.stop();scanner=null;const data=JSON.parse(raw);await api('scan',data);showStudentSuccess(false)}catch(e){if(e.status===409){showStudentSuccess(true);return}toast(e.network?'تعذر الاتصال بالخادم. تحقق من الإنترنت ثم امسح الرمز مرة أخرى.':e.message);renderStudent()}},()=>{})}catch(e){toast(!navigator.onLine?'لا يوجد اتصال بالإنترنت. اتصل بالشبكة قبل تسجيل الحضور.':e.message?.includes('الكاميرا')?e.message:'تعذر تشغيل الكاميرا: '+e.message);if($('scanBtn'))$('scanBtn').disabled=!navigator.onLine}}
 async function loadPendingReports(){
  const host=$('pendingReportsList');if(!host)return;
  try{
@@ -87,9 +89,11 @@ async function loadPendingReports(){
   host.querySelectorAll('.retry-report').forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.session;busy(btn,true);try{const sent=await api('retryReport',{sessionId:id});if(sent.reportEmailSent){localStorage.removeItem('cems_pending_report_'+me.uid+'_'+id);toast('تم إرسال التقرير بنجاح.');await loadPendingReports()}else toast('لم ينجح الإرسال. بيانات التقرير ما زالت محفوظة، حاول مرة أخرى.')}catch(e){toast('تعذرت إعادة الإرسال: '+e.message)}finally{if(btn.isConnected)busy(btn,false)}});
  }catch(e){host.innerHTML='<p class="muted">تعذر تحميل التقارير المعلّقة. تحقق من الاتصال ثم أعد فتح الصفحة.</p>'}
 }
-async function renderDoctor(){show(homeShell('إدارة جلسات الحضور','أدخل بيانات المحاضرة لبدء جلسة جديدة. تُرسل تقارير الحضور إلى بريد الاستلام المحدد في الإعدادات.')+
-'<section class="card"><h2 class="section-title">إعدادات بريد التقارير</h2><p class="muted">كل تقارير حضورك تصل إلى هذا البريد، ويمكنك تغييره في أي وقت.</p><form id="emailSettingsForm"><div class="field"><label>بريد استلام التقارير</label><input id="reportEmailSetting" type="email" required maxlength="254" value="'+esc(profile.reportEmail||'')+'" placeholder="name@example.com"></div><button class="btn secondary full" id="saveEmailBtn" type="submit">حفظ بريد الاستلام</button></form></section><section class="card" id="pendingReportsCard"><h2 class="section-title">تقارير لم يتم إرسالها</h2><p class="muted">إذا تعذر إرسال تقرير، ستجده هنا ويمكنك إعادة إرساله لاحقاً.</p><div id="pendingReportsList"><p class="muted">جاري التحقق من التقارير...</p></div></section><section class="card"><h2 class="section-title">جلسة حضور جديدة</h2><form id="sessionForm"><div class="field"><label>التخصص</label><input id="department" required maxlength="100" placeholder="مثلاً: هندسة كهربائية"></div><div class="field"><label>السنة الدراسية</label><input id="year" required maxlength="40" placeholder="مثلاً: الأولى"></div><div class="field"><label>المادة</label><input id="subject" required maxlength="120" placeholder="مثلاً: الفيزياء"></div><div class="field"><label>عنوان المحاضرة</label><input id="lectureTitle" required maxlength="180" placeholder="مثلاً: التوصيلات الكهربائية"></div><button class="btn full" id="startBtn" type="submit">فتح جلسة الحضور</button></form></section>');
-loadPendingReports();$('emailSettingsForm').onsubmit=async e=>{e.preventDefault();const b=$('saveEmailBtn');busy(b,true);try{const out=await api('setReportEmail',{reportEmail:$('reportEmailSetting').value.trim()});profile.reportEmail=out.reportEmail;toast('تم حفظ بريد استلام التقارير بنجاح.')}catch(x){toast(x.message)}finally{busy(b,false)}};
+async function loadOwnerStats(){const host=$('ownerStatsGrid');if(!host)return;try{const s=await api('ownerStats');const values=[['إجمالي الحسابات',s.totalUsers],['الطلاب',s.students],['الدكاترة',s.doctors],['الجلسات المحفوظة حالياً',s.storedSessions],['سجلات الحضور المحفوظة حالياً',s.storedAttendance],['الحسابات المعطّلة',s.disabledUsers]];host.innerHTML=values.map(([label,value])=>'<div class="item" style="display:block;text-align:center"><small>'+label+'</small><b style="font-size:23px;color:var(--primary)">'+Number(value||0).toLocaleString('en-US')+'</b></div>').join('')}catch(e){host.innerHTML='<p class="muted">تعذر تحميل الإحصائيات. تحقق من الاتصال ثم حاول مجدداً.</p>'}}
+async function renderDoctor(){show(homeShell('إدارة جلسات الحضور','مرحباً '+esc(profile.name||'دكتور')+'، من هنا يمكنك بدء الجلسات ومتابعة تقارير الحضور.')+
+'<section class="card doctor-welcome"><div class="row between"><div><h2 class="section-title">مساحة الدكتور</h2><p class="muted">أهلاً بك، '+esc(profile.name||'')+'. جهّز بيانات المحاضرة ثم افتح جلسة الحضور.</p></div><span class="tag">عضو هيئة التدريس</span></div><div class="doctor-shortcuts"><button class="btn full" type="button" data-jump="sessionForm">＋ جلسة جديدة</button><button class="btn secondary full" type="button" data-jump="pendingReportsCard">التقارير المعلّقة</button><button class="btn ghost full" type="button" data-jump="emailSettingsForm">إعدادات البريد</button></div></section>'+(profile.role==='owner'?'<section class="card" id="ownerStatsCard"><div class="row between"><h2 class="section-title">إحصائيات النظام</h2><button id="refreshOwnerStats" class="btn ghost" type="button">تحديث</button></div><p class="muted">ملخص للحسابات والبيانات المحفوظة حالياً في النظام.</p><div id="ownerStatsGrid" class="list"><p class="muted">جاري تحميل الإحصائيات...</p></div></section>':'')+'<section class="card doctor-help"><h2 class="section-title">خطوات سريعة</h2><ol class="doctor-steps"><li>تأكد من حفظ بريد استلام التقارير.</li><li>أدخل التخصص والسنة والمادة وعنوان المحاضرة.</li><li>اعرض رمز QR للطلاب واترك الجلسة مفتوحة أثناء التسجيل.</li><li>أنه الجلسة لإرسال تقرير الحضور.</li></ol></section><section class="card"><h2 class="section-title">إعدادات بريد التقارير</h2><p class="muted">كل تقارير حضورك تصل إلى هذا البريد، ويمكنك تغييره في أي وقت.</p><form id="emailSettingsForm"><div class="field"><label>بريد استلام التقارير</label><input id="reportEmailSetting" type="email" required maxlength="254" value="'+esc(profile.reportEmail||'')+'" placeholder="name@example.com"></div><button class="btn secondary full" id="saveEmailBtn" type="submit">حفظ بريد الاستلام</button></form></section><section class="card" id="pendingReportsCard"><h2 class="section-title">تقارير لم يتم إرسالها</h2><p class="muted">إذا تعذر إرسال تقرير، ستجده هنا ويمكنك إعادة إرساله لاحقاً.</p><div id="pendingReportsList"><p class="muted">جاري التحقق من التقارير...</p></div></section><section class="card"><h2 class="section-title">جلسة حضور جديدة</h2><form id="sessionForm"><div class="field"><label>التخصص</label><input id="department" required maxlength="100" placeholder="مثلاً: هندسة كهربائية"></div><div class="field"><label>السنة الدراسية</label><input id="year" required maxlength="40" placeholder="مثلاً: الأولى"></div><div class="field"><label>المادة</label><input id="subject" required maxlength="120" placeholder="مثلاً: الفيزياء"></div><div class="field"><label>عنوان المحاضرة</label><input id="lectureTitle" required maxlength="180" placeholder="مثلاً: التوصيلات الكهربائية"></div><button class="btn full" id="startBtn" type="submit">فتح جلسة الحضور</button></form></section>');
+document.querySelectorAll('[data-jump]').forEach(btn=>btn.onclick=()=>$(btn.dataset.jump)?.scrollIntoView({behavior:'smooth',block:'start'}));
+loadPendingReports();if(profile.role==='owner'){loadOwnerStats();$('refreshOwnerStats').onclick=loadOwnerStats;}$('emailSettingsForm').onsubmit=async e=>{e.preventDefault();const b=$('saveEmailBtn');busy(b,true);try{const out=await api('setReportEmail',{reportEmail:$('reportEmailSetting').value.trim()});profile.reportEmail=out.reportEmail;toast('تم حفظ بريد استلام التقارير بنجاح.')}catch(x){toast(x.message)}finally{busy(b,false)}};
 $('sessionForm').onsubmit=async e=>{e.preventDefault();if(!profile.reportEmail){toast('يرجى حفظ بريد استلام التقارير قبل بدء الجلسة.');$('reportEmailSetting').focus();return}const b=$('startBtn');busy(b,true);try{const data={department:$('department').value,year:$('year').value,subject:$('subject').value,lectureTitle:$('lectureTitle').value};const out=await api('start',data);localStorage.setItem('cems_active_session_'+me.uid,JSON.stringify({sessionId:out.sessionId,course:data,title:data.lectureTitle}));await showQr(out.sessionId,out.qr,data,data.lectureTitle)}catch(x){toast(x.message)}finally{busy(b,false)}};
  const saved=localStorage.getItem('cems_active_session_'+me.uid);
  if(saved){try{const active=JSON.parse(saved);if(active.sessionId&&active.course){const resumed=await api('resume',{sessionId:active.sessionId});toast('تمت استعادة جلسة الحضور النشطة.');await showQr(active.sessionId,resumed.qr,active.course,active.title||active.course.lectureTitle);return}}catch(e){localStorage.removeItem('cems_active_session_'+me.uid);toast('لا توجد جلسة نشطة محفوظة. يمكنك بدء جلسة جديدة.')}}}
@@ -111,6 +115,256 @@ async function showQr(id,payload,c,title){
  window.onoffline=()=>connection(false,'غير متصل','انقطع الاتصال بالإنترنت. الجلسة محفوظة، وستتم إعادة المحاولة تلقائياً.');
  $('endNow').onclick=()=>endSession(id);$('retryMail').onclick=()=>endSession(id,true)
 }
-window.endSession=async(id,retry=false)=>{if(!retry&&!confirm('إنهاء الجلسة وإرسال التقرير إلى البريد؟'))return;const b=retry?$('retryMail'):$('endNow');if(b)busy(b,true);try{const out=await api(retry?'retryReport':'end',{sessionId:id});if(qrTimer){clearInterval(qrTimer);qrTimer=null}if(out.reportEmailSent){localStorage.removeItem('cems_active_session_'+me.uid);localStorage.removeItem('cems_pending_report_'+me.uid+'_'+id);toast('تم إرسال التقرير بنجاح.');renderDoctor();return}localStorage.setItem('cems_pending_report_'+me.uid+'_'+id,JSON.stringify({sessionId:id,savedAt:Date.now()}));localStorage.removeItem('cems_active_session_'+me.uid);toast(out.mailReason==='mail_not_configured'?'خدمة البريد غير مهيأة حالياً. احتفظ النظام بالتقرير لإعادة إرساله لاحقاً.':out.mailReason==='email_not_set'?'لا يوجد بريد استلام محفوظ. احفظ البريد ثم أعد إرسال التقرير.':'تعذر إرسال التقرير. بيانات الجلسة والحضور محفوظة ويمكن إعادة الإرسال من قائمة التقارير.');renderDoctor()}catch(e){toast('تعذر إكمال العملية: '+e.message+' — لم نحذف بيانات الجلسة محلياً.')}finally{if(b&&b.isConnected)busy(b,false)}};
+window.endSession=async(id,retry=false)=>{if(!retry&&!(await askConfirm('إنهاء جلسة الحضور','هل تريد إنهاء الجلسة وإرسال تقرير الحضور إلى بريد الاستلام؟','إنهاء الجلسة','الرجوع')))return;const b=retry?$('retryMail'):$('endNow');if(b)busy(b,true);try{const out=await api(retry?'retryReport':'end',{sessionId:id});if(qrTimer){clearInterval(qrTimer);qrTimer=null}if(out.reportEmailSent){localStorage.removeItem('cems_active_session_'+me.uid);localStorage.removeItem('cems_pending_report_'+me.uid+'_'+id);toast('تم إرسال التقرير بنجاح.');renderDoctor();return}localStorage.setItem('cems_pending_report_'+me.uid+'_'+id,JSON.stringify({sessionId:id,savedAt:Date.now()}));localStorage.removeItem('cems_active_session_'+me.uid);toast(out.mailReason==='mail_not_configured'?'خدمة البريد غير مهيأة حالياً. احتفظ النظام بالتقرير لإعادة إرساله لاحقاً.':out.mailReason==='email_not_set'?'لا يوجد بريد استلام محفوظ. احفظ البريد ثم أعد إرسال التقرير.':'تعذر إرسال التقرير. بيانات الجلسة والحضور محفوظة ويمكن إعادة الإرسال من قائمة التقارير.');renderDoctor()}catch(e){toast('تعذر إكمال العملية: '+e.message+' — لم نحذف بيانات الجلسة محلياً.')}finally{if(b&&b.isConnected)busy(b,false)}};
 auth.onAuthStateChanged(async user=>{me=user;if(!user){profile=null;$('authView').classList.remove('hidden');$('app').classList.add('hidden');$('logout').classList.add('hidden');show('<div class="loading">سجّل الدخول للمتابعة.</div>');return}try{if(!user.emailVerified&&user.email?.toLowerCase()!=='abra40651@gmail.com'){$('authView').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');show('<section class="hero"><h1>تأكيد البريد الإلكتروني</h1><p>يرجى تأكيد البريد الإلكتروني المسجّل للتمكن من استخدام نظام الحضور.</p></section><section class="card"><h2 class="section-title">رسالة التأكيد ما وصلتك؟</h2><p class="muted">عنوان البريد المسجل: <b>'+esc(user.email||'')+'</b></p><p class="muted">اضغط إعادة الإرسال، وبعدها راجع الوارد والرسائل غير المرغوب فيها (Spam).</p><button id="resendVerification" class="btn full">إعادة إرسال رسالة التأكيد</button><button id="checkVerification" class="btn secondary full" style="margin-top:9px">أكدت البريد — تحديث الحالة</button><p id="verifyStatus" class="muted" style="margin-top:12px"></p></section>');$('resendVerification').onclick=async()=>{const b=$('resendVerification');busy(b,true);$('verifyStatus').textContent='جاري إرسال الرسالة إلى '+(user.email||'')+' ...';try{const out=await api('sendVerification');$('verifyStatus').textContent=out.alreadyVerified?'البريد مؤكد بالفعل. اضغط تحديث الحالة.':'خادم البريد قبل إرسال الرسالة إلى '+(out.sentTo||user.email)+'. راجع Spam أيضاً.';toast(out.alreadyVerified?'البريد مؤكد بالفعل.':'تم قبول إرسال رسالة التأكيد.')}catch(e){$('verifyStatus').textContent='فشل الإرسال: '+e.message;toast(e.message)}finally{busy(b,false)}};$('checkVerification').onclick=async()=>{const b=$('checkVerification');busy(b,true);try{await user.reload();if(auth.currentUser?.emailVerified){me=auth.currentUser;profile=null;await ensureProfile(me);await render();toast('تم تأكيد البريد الإلكتروني بنجاح.')}else toast('لم يتم تأكيد البريد الإلكتروني بعد. يرجى فتح رابط التأكيد المرسل إلى بريدك.')}catch(e){toast(e.message)}finally{busy(b,false)}};return}await ensureProfile(user);await render()}catch(e){toast(e.message||'تعذر تجهيز الحساب.');show('<section class="card">تعذر تحميل الحساب. تحقق من إعدادات Firestore.</section>')}});
-</script></body></html>
+</script>
+<script>
+(function(){
+'use strict';
+const translations = [
+['كلية العلوم الهندسية والطبية – الخرطوم','College of Engineering and Medical Sciences – Khartoum'],
+['نظام الحضور الإلكتروني','University Attendance System'],
+['يرجى تسجيل الدخول للوصول إلى خدمات الحضور.','Please sign in to access attendance services.'],
+['تسجيل الدخول','Sign in'],['حساب جديد','Create account'],['إنشاء الحساب','Create account'],
+['إنشاء حساب','Create account'],['الاسم الرباعي','Full name'],['اكتب اسمك الرباعي','Enter your full name'],
+['رقم الهاتف','Phone number'],['نوع الحساب','Account type'],['طالب','Student'],['دكتور','Doctor'],
+['البريد الإلكتروني','Email address'],['كلمة المرور','Password'],['نسيت كلمة المرور؟','Forgot password?'],
+['يتطلب استخدام النظام تأكيد البريد الإلكتروني المسجّل.','Email verification is required to use the system.'],
+['الألوان','Theme'],['خروج','Sign out'],['المطوّر','Developer'],
+['اختر لون واجهة النظام','Choose interface theme'],['أزرق','Blue'],['أخضر','Green'],['بنفسجي','Purple'],['تركوازي','Teal'],['برتقالي','Orange'],
+['تنبيه مهم: خيار «دكتور» مخصص لأعضاء هيئة التدريس فقط. اختيارك لهذا النوع دون أن تكون دكتوراً يُعد استخداماً غير صحيح للنظام، وقد يعرّضك للمساءلة الأكاديمية ويؤثر على درجاتك. اختر «طالب» إذا كنت طالباً.','Important: The Doctor account type is reserved for faculty members. Choose Student if you are a student.'],
+['بوابة الطالب','Student Portal'],['امسح رمز الاستجابة السريعة (QR) المعروض من عضو هيئة التدريس لتسجيل حضورك.','Scan the QR code displayed by your instructor to record attendance.'],
+['تسجيل الحضور','Attendance'],['فتح الكاميرا ومسح QR','Open camera and scan QR'],['يُسجّل حضورك مرة واحدة لكل جلسة.','Your attendance is recorded once per session.'],
+['تأكيد تسجيل الحضور','Attendance confirmation'],['تم تسجيل حضورك في الجلسة بنجاح.','Your attendance has been recorded successfully.'],
+['تم تسجيل حضورك بنجاح','Attendance recorded successfully'],['حضورك محفوظ في النظام. ما محتاج تمسح الرمز مرة تانية.','Your attendance is saved. You do not need to scan again.'],
+['تمام','Done'],['لا توجد تقارير معلّقة حالياً.','There are no pending reports.'],
+['تعذر تحميل التقارير المعلّقة. تحقق من الاتصال ثم أعد فتح الصفحة.','Could not load pending reports. Check your connection and reopen the page.'],
+['تقارير لم يتم إرسالها','Reports not sent'],['إذا تعذر إرسال تقرير، ستجده هنا ويمكنك إعادة إرساله لاحقاً.','If a report could not be sent, it will appear here so you can retry later.'],
+['جاري التحقق من التقارير...','Checking reports...'],['إعادة الإرسال','Resend'],['إدارة جلسات الحضور','Attendance session management'],
+['أدخل بيانات المحاضرة لبدء جلسة جديدة. تُرسل تقارير الحضور إلى بريد الاستلام المحدد في الإعدادات.','Enter lecture details to start a new session. Attendance reports are sent to the email saved in settings.'],
+['إعدادات بريد التقارير','Report email settings'],['كل تقارير حضورك تصل إلى هذا البريد، ويمكنك تغييره في أي وقت.','All attendance reports are sent to this address. You can change it at any time.'],
+['بريد استلام التقارير','Report recipient email'],['حفظ بريد الاستلام','Save recipient email'],['حفظ بريد استلام التقارير','Save report email'],
+['جلسة حضور جديدة','New attendance session'],['التخصص','Department'],['السنة الدراسية','Academic year'],['المادة','Course'],
+['عنوان المحاضرة','Lecture title'],['فتح جلسة الحضور','Start attendance session'],['مثلاً: هندسة كهربائية','e.g. Electrical Engineering'],
+['مثلاً: الأولى','e.g. First year'],['مثلاً: الفيزياء','e.g. Physics'],['مثلاً: التوصيلات الكهربائية','e.g. Electrical connections'],
+['جلسة حضور نشطة','Active attendance session'],['تظل الجلسة مفتوحة حتى يتم إنهاؤها. عند انقطاع الاتصال، سيحاول النظام إعادة الاتصال تلقائياً.','The session stays active until you end it. If the connection drops, the system will reconnect automatically.'],
+['جلسة نشطة','Active session'],['حالة الاتصال','Connection status'],['جاري التحقق من الاتصال بالسيرفر...','Checking server connection...'],
+['الحاضرون','Present'],['عدد الطلاب المسجلين في الجلسة','Number of students checked in'],['رمز QR يتجدد تلقائياً. عند رجوع الإنترنت أو فتح التطبيق، بنحدّث الرمز من جديد.','The QR code refreshes automatically and is renewed when the app reconnects.'],
+['إنهاء الجلسة وإرسال التقرير','End session and send report'],['تعذر الإرسال. بيانات الجلسة مؤقتاً محفوظة لإعادة المحاولة.','Sending failed. Session data is saved for another attempt.'],
+['إعادة إرسال التقرير','Retry report'],['غير متصل','Offline'],['متصل','Connected'],['إعادة الاتصال','Reconnecting'],
+['انقطع الاتصال بالإنترنت. الجلسة محفوظة، وستتم إعادة المحاولة تلقائياً.','Internet connection lost. Your session is saved; reconnection will be attempted automatically.'],
+['تعذّر الاتصال بالخادم. ستتم إعادة المحاولة تلقائياً.','Could not reach the server. Retrying automatically.'],
+['الخادم غير متاح حالياً. جارٍ إعادة محاولة الاتصال.','The server is unavailable. Retrying the connection.'],
+['الاتصال بالخادم مستقر، والجلسة نشطة.','Connected to the server. The session is active.'],
+['لم تعد الجلسة نشطة.','This session is no longer active.'],['جاري التنفيذ','Working...'],
+['يرجى إدخال الاسم الرباعي كاملاً.','Please enter your full name.'],['يرجى إدخال رقم الهاتف.','Please enter your phone number.'],
+['يرجى إدخال البريد الإلكتروني أولاً.','Enter your email address first.'],['يرجى حفظ بريد استلام التقارير قبل بدء الجلسة.','Save a report recipient email before starting a session.'],
+['تم حفظ بريد استلام التقارير بنجاح.','Report recipient email saved successfully.'],['تم إرسال التقرير بنجاح.','Report sent successfully.'],
+['لم ينجح الإرسال. بيانات التقرير ما زالت محفوظة، حاول مرة أخرى.','The report was not sent. Its data is still saved; please try again.'],
+['لا توجد جلسة نشطة محفوظة. يمكنك بدء جلسة جديدة.','No active session was found. You can start a new session.'],
+['تمت استعادة جلسة الحضور النشطة.','Your active attendance session has been restored.'],
+['الحساب غير مفعّل','Account not activated'],['هذا الحساب ليس طالباً أو دكتوراً. تواصل مع مسؤول النظام.','This account is not registered as a student or instructor. Contact the administrator.'],
+['يجب تعيين نوع الحساب إلى طالب أو دكتور قبل استخدام بوابة الحضور.','Your account must be assigned as Student or Doctor before using attendance.'],
+['تأكيد البريد الإلكتروني','Verify your email address'],['يرجى تأكيد البريد الإلكتروني المسجّل للتمكن من استخدام نظام الحضور.','Please verify your registered email address to use the attendance system.'],
+['رسالة التأكيد ما وصلتك؟','Didn’t receive the verification email?'],['عنوان البريد المسجل:','Registered email:'],
+['اضغط إعادة الإرسال، وبعدها راجع الوارد والرسائل غير المرغوب فيها (Spam).','Resend the email, then check your inbox and Spam folder.'],
+['إعادة إرسال رسالة التأكيد','Resend verification email'],['أكدت البريد — تحديث الحالة','I verified my email — refresh status'],
+['جاري إرسال الرسالة إلى','Sending email to'],['البريد مؤكد بالفعل. اضغط تحديث الحالة.','Your email is already verified. Refresh the status.'],
+['خادم البريد قبل إرسال الرسالة إلى','The mail server accepted the email for'],['راجع Spam أيضاً.','Also check your Spam folder.'],
+['فشل الإرسال:','Sending failed:'],['لم يتم تأكيد البريد الإلكتروني بعد. يرجى فتح رابط التأكيد المرسل إلى بريدك.','Your email is not verified yet. Open the verification link sent to your inbox.'],
+['تم تأكيد البريد الإلكتروني بنجاح.','Email verified successfully.'],['تعذر تحميل الحساب. تحقق من إعدادات Firestore.','Could not load your account. Check the Firestore configuration.'],
+['تعذر تجهيز الحساب.','Could not prepare your account.'],['سجّل الدخول للمتابعة.','Sign in to continue.'],
+['تم إرسال رابط تأكيد البريد الإلكتروني.','Verification email sent.'],['يرجى تأكيد بريدك ثم تسجيل الدخول.','Verify your email, then sign in.'],
+['تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.','A password reset link has been sent to your email.'],
+['تعذر إرسال رسالة التأكيد.','Could not send the verification email.'],['البريد الإلكتروني أو كلمة المرور غير صحيحة.','The email address or password is incorrect.'],
+['تعذّر إكمال العملية. يرجى المحاولة مرة أخرى.','Could not complete the request. Please try again.'],
+['أكمل بيانات التخصص والسنة والمادة وعنوان المحاضرة.','Complete the department, year, course, and lecture title.'],
+['احفظ بريد استلام صحيحاً من إعدادات الدكتور أولاً.','Save a valid recipient email in the instructor settings first.'],
+['أدخل بريداً إلكترونياً صحيحاً.','Enter a valid email address.'],['سجّل الدخول أولاً.','Please sign in first.'],
+['ملف الحساب غير موجود.','Account profile not found.'],['أكد بريدك الإلكتروني أولاً.','Please verify your email first.'],
+['هذا الحساب معطّل.','This account is disabled.'],['ما عندك صلاحية للعملية دي.','You are not authorized to perform this action.'],
+['الجلسة غير موجودة.','Session not found.'],['الجلسة غير موجودة أو انتهت.','Session not found or has ended.'],
+['الجلسة غير نشطة أو لا تخصك.','The session is inactive or does not belong to you.'],
+['رمز الحضور غير صالح.','Invalid attendance code.'],['جلسة الحضور غير موجودة.','Attendance session not found.'],
+['الدكتور أنهى الجلسة.','The instructor has ended the session.'],['رمز QR انتهت صلاحيته. اطلب الرمز الحالي.','The QR code has expired. Ask the instructor to refresh it.'],
+['حضورك مسجل مسبقاً.','Your attendance is already recorded.'],['تعذّر تنفيذ الطلب. يرجى المحاولة مرة أخرى.','Could not complete the request. Please try again.'],
+['حدث خطأ غير متوقع.','An unexpected error occurred.'],['العملية غير مدعومة.','This action is not supported.'],
+['إنهاء جلسة الحضور','End attendance session'],['هل تريد إنهاء الجلسة وإرسال تقرير الحضور إلى بريد الاستلام؟','Do you want to end this session and send the attendance report to the recipient email?'],
+['إنهاء الجلسة','End session'],['الرجوع','Go back'],
+['اسمك:','Your name:'],['السنة ','Year '],[' · السنة ',' · Year '],['جاري التحقق','Checking'],
+['معرّف الجلسة غير صالح.','Invalid session ID.'],['أنهِ الجلسة أولاً قبل إعادة إرسال التقرير.','End the session before retrying the report.'],
+['التقرير غير موجود أو تم إرساله بنجاح.','The report was not found or has already been sent.'],
+['لا يوجد بريد استلام محفوظ. احفظ البريد ثم أعد إرسال التقرير.','No recipient email is saved. Save an email address, then retry the report.'],
+['خدمة البريد غير مهيأة حالياً. احتفظ النظام بالتقرير لإعادة إرساله لاحقاً.','Email service is not configured. The report has been saved for later retry.'],
+['تعذر إرسال التقرير. بيانات الجلسة والحضور محفوظة ويمكن إعادة الإرسال من قائمة التقارير.','Could not send the report. Session and attendance data are saved; retry from the reports list.'],
+['تعذر إكمال العملية:','Could not complete the operation:'],['لم نحذف بيانات الجلسة محلياً.','Session data has not been deleted locally.'],
+['افتح تطبيق Gmail أو صندوق بريدك الإلكتروني.','Open Gmail or your email inbox.'],
+['ابحث عن رسالة تأكيد الحساب من جامعة CEMS.','Find the account verification email from CEMS.'],
+['اضغط زر «تأكيد البريد الإلكتروني» داخل الرسالة.','Select “Verify email” in the message.'],
+['ارجع إلى التطبيق وسجّل الدخول بنفس البريد وكلمة المرور.','Return to the app and sign in with the same email and password.'],
+['افتح رسالة إعادة تعيين كلمة المرور من Firebase.','Open the password reset email from Firebase.'],
+['اضغط رابط إعادة التعيين داخل الرسالة.','Select the reset link in the email.'],
+['اكتب كلمة مرور جديدة واحفظها.','Enter and save a new password.'],
+['ارجع إلى التطبيق وسجّل الدخول بكلمة المرور الجديدة.','Return to the app and sign in with your new password.'],
+['قيمة مفتاح Firebase ليست JSON صالحاً.','The Firebase service key is not valid JSON.'],
+['متغير FIREBASE_SERVICE_ACCOUNT_JSON غير متاح.','FIREBASE_SERVICE_ACCOUNT_JSON is not configured.'],
+['مفتاح الخدمة لا يطابق مشروع cems-lectures أو بياناته ناقصة.','The service key does not match the cems-lectures project or is incomplete.'],
+['خادم البريد لم يقبل عنوان البريد المستلم. راجع البريد المكتوب.','The mail server did not accept the recipient address. Check the email address.'],
+['الحساب لا يحتوي على بريد إلكتروني.','This account has no email address.'],
+['لا يوجد حساب بهذا البريد الإلكتروني.','No account exists for this email address.'],
+['كلمة المرور غير صحيحة.','The password is incorrect.'],
+['هذا البريد الإلكتروني مسجل بالفعل. جرّب تسجيل الدخول.','This email is already registered. Try signing in.'],
+['كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل.','Password is too weak. Use at least 6 characters.'],
+['صيغة البريد الإلكتروني غير صحيحة.','The email address format is invalid.'],
+['محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.','Too many attempts. Wait a moment and try again.'],
+['تعذر الاتصال بالإنترنت. تحقق من الاتصال وحاول مجدداً.','Could not connect to the internet. Check your connection and try again.'],
+['تم تعطيل هذا الحساب. تواصل مع إدارة النظام.','This account has been disabled. Contact the system administrator.'],
+['لا يوجد بريد استلام محفوظ. احفظ البريد ثم أعد إرسال التقرير.','No recipient email is saved. Save an email address, then retry the report.'],
+['لم يتم العثور على التقرير أو تم إرساله وحذفه.','The report was not found or has already been sent and cleaned up.'],
+['أنهِ الجلسة أولاً قبل إعادة إرسال التقرير.','End the session before retrying the report.'],
+['الجلسة لا تخصك.','This session does not belong to you.'],
+['جلسة الحضور غير موجودة.','Attendance session not found.'],
+['الدكتور أنهى الجلسة.','The instructor has ended the session.'],
+['البيانات غير صحيحة.','The provided data is invalid.'],
+['أكمل بيانات التخصص والسنة والمادة وعنوان المحاضرة.','Complete the department, year, course, and lecture title.'],
+['احفظ بريد استلام صحيحاً من إعدادات الدكتور أولاً.','Save a valid report recipient email in instructor settings first.'],
+['أدخل بريداً إلكترونياً صحيحاً.','Enter a valid email address.'],
+['طريقة الطلب غير مدعومة.','Request method not supported.'],
+['بيانات الطلب غير صحيحة.','Request data is invalid.'],
+['الحساب غير موجود.','Account not found.'],
+['تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.','A password reset link has been sent to your email.'],
+['لا توجد تقارير معلّقة حالياً.','There are no pending reports.'],
+['الحضور محفوظ حتى نجاح الإرسال.','Attendance data is saved until the report is sent successfully.'],
+['تعذر تشغيل الكاميرا:','Could not start the camera:'],
+['الجلسة منتهية','Session ended']
+,
+['بوابة تسجيل وإدارة الحضور الأكاديمي.','Academic attendance registration and management portal.'],
+['الجهة المشرفة','Supervising institution'],['التواصل مع المطوّر عبر واتساب','Contact the developer on WhatsApp'],
+['تقرير حضور','Attendance report'],['الحضور محفوظ حتى نجاح الإرسال.','Attendance data is saved until the report is sent successfully.'],
+['السنة','Year'],['تعذر تشغيل الكاميرا:','Could not start the camera:'],['تم حفظ بريد استلام التقارير بنجاح.','Report recipient email saved successfully.'],
+['يرجى حفظ بريد استلام التقارير قبل بدء الجلسة.','Please save the report recipient email before starting a session.'],
+['جاري التحقق من الاتصال بالسيرفر...','Checking server connection...'],['جاري التحقق','Checking'],['● جلسة نشطة','● Active session'],
+['الجلسة منتهية','Session ended'],['تم إرسال رابط إعادة تعيين كلمة المرور','Password reset link sent'],
+['تعذر إعادة الإرسال:','Could not resend:'],['تعذر تحميل التقارير المعلّقة. تحقق من الاتصال ثم أعد فتح الصفحة.','Could not load pending reports. Check your connection and reopen the page.'],
+['بيانات التسجيل غير مكتملة. يرجى مراجعة بيانات الحساب.','Registration details are incomplete. Review your account information.'],
+['تم إرسال رابط تأكيد البريد الإلكتروني.','Verification email sent.'],['يرجى تأكيد بريدك ثم تسجيل الدخول.','Please verify your email, then sign in.'],
+['تعذر إرسال رسالة التأكيد.','Could not send the verification email.'],['البريد مؤكد بالفعل.','Email already verified.'],
+['تم قبول إرسال رسالة التأكيد.','The verification email was accepted for delivery.'],['فشل الإرسال:','Sending failed:'],
+['البريد الإلكتروني غير موجود.','Email address not found.'],['أدخل البريد الإلكتروني أولاً.','Enter your email address first.'],
+['تعذر تحميل الحساب. تحقق من إعدادات Firestore.','Could not load your account. Check the Firestore configuration.'],
+['سجّل الدخول للمتابعة.','Sign in to continue.'],['هذا الحساب معطّل.','This account is disabled.'],
+['العملية غير مدعومة.','This action is not supported.'],['طريقة الطلب غير مدعومة.','Request method not supported.'],
+['بيانات الطلب غير صحيحة.','Request data is invalid.'],['الحساب لا يحتوي على بريد إلكتروني.','This account has no email address.'],
+['إعدادات Gmail SMTP غير مكتملة.','Gmail SMTP settings are incomplete.'],['خادم البريد لم يقبل عنوان البريد المستلم. راجع البريد المكتوب.','The mail server did not accept the recipient address. Check the email address.'],
+['احفظ بريد استلام صحيحاً من إعدادات الدكتور أولاً.','Save a valid report recipient email in instructor settings first.'],
+['الجلسة غير موجودة أو تم إرسال تقريرها وحذفها.','The session was not found or its report was already sent and cleaned up.'],
+['الجلسة لا تخصك.','This session does not belong to you.'],['أكمل بيانات التخصص والسنة والمادة وعنوان المحاضرة.','Complete the department, year, course, and lecture title.'],
+['معرّف الجلسة غير صالح.','Invalid session ID.'],['رمز QR انتهت صلاحيته. اطلب الرمز الحالي.','The QR code expired. Ask for the current code.'],
+['حضورك مسجل مسبقاً.','Your attendance is already recorded.'],['رمز الحضور غير صالح.','Invalid attendance code.'],
+['لم يتم تأكيد البريد الإلكتروني بعد. يرجى فتح رابط التأكيد المرسل إلى بريدك.','Your email has not been verified yet. Open the verification link sent to your inbox.'],
+['خادم البريد قبل إرسال الرسالة إلى','The mail server accepted the message for'],
+['. راجع Spam أيضاً.','. Check your Spam folder too.'],
+['أرسلنا رسالة تأكيد إلى ','We sent a verification email to '],
+['. أكّد بريدك الإلكتروني قبل تسجيل الدخول.','. Verify your email before signing in.'],
+['أرسلنا رسالة إلى ','We sent an email to '],
+['. اتبع الخطوات التالية لتعيين كلمة مرور جديدة.','. Follow these steps to set a new password.'],
+['السنة ','Year '],[' · السنة ',' · Year '],
+['معلومات التطبيق','App information'],
+['مساحة الدكتور','Instructor workspace'],
+['مرحباً ','Welcome '],
+['، من هنا يمكنك بدء الجلسات ومتابعة تقارير الحضور.','. Start attendance sessions and follow up on reports here.'],
+['أهلاً بك، ','Welcome, '],
+['. جهّز بيانات المحاضرة ثم افتح جلسة الحضور.','. Prepare the lecture details, then start attendance.'],
+['عضو هيئة التدريس','Instructor'],
+['＋ جلسة جديدة','＋ New session'],
+['التقارير المعلّقة','Pending reports'],
+['إعدادات البريد','Email settings'],
+['خطوات سريعة','Quick steps'],
+['تأكد من حفظ بريد استلام التقارير.','Make sure a report recipient email is saved.'],
+['أدخل التخصص والسنة والمادة وعنوان المحاضرة.','Enter the department, year, course, and lecture title.'],
+['اعرض رمز QR للطلاب واترك الجلسة مفتوحة أثناء التسجيل.','Show the QR code to students and keep the session open while they check in.'],
+['أنه الجلسة لإرسال تقرير الحضور.','End the session to send the attendance report.'],
+['CEMS Attendance هو نظام إلكتروني لتسجيل وإدارة حضور المحاضرات بكلية العلوم الهندسية والطبية – الخرطوم. صُمم لتسهيل تسجيل حضور الطلاب عبر رمز QR ومساعدة أعضاء هيئة التدريس في إدارة جلسات الحضور ومتابعة التقارير.','CEMS Attendance is an electronic lecture attendance system for the College of Engineering and Medical Sciences – Khartoum. It helps students check in using QR codes and helps instructors manage attendance sessions and reports.'],
+['تسجيل دخول آمن بعد تأكيد البريد الإلكتروني.','Secure sign-in after email verification.'],
+['تسجيل حضور الطالب بمسح رمز QR الخاص بالجلسة.','Students record attendance by scanning the session QR code.'],
+['إدارة جلسات الحضور ومتابعة عدد الحاضرين للدكتور.','Instructors can manage sessions and monitor attendance counts.'],
+['إرسال تقارير الحضور إلى بريد الاستلام المحدد.','Attendance reports are sent to the configured recipient email.'],
+['يمكن تغيير لغة الواجهة من زر اللغة أعلى الصفحة.','Change the interface language using the language button at the top.'],
+['الاتصال متاح. يمكنك مسح رمز الحضور.','Connection is available. You can scan the attendance code.'],['لا يوجد اتصال بالإنترنت. اتصل بالشبكة قبل تسجيل الحضور.','No internet connection. Connect to a network before checking in.'],['تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.','Could not connect to the server. Check your internet and try again.'],['تعذر الاتصال بالخادم. تحقق من الإنترنت ثم امسح الرمز مرة أخرى.','Could not connect to the server. Check your internet and scan the code again.'],['وصل رد غير مكتمل من الخادم. حاول مرة أخرى.','The server response was incomplete. Please try again.'],['حضورك مسجل مسبقاً','Your attendance is already recorded'],['حضورك كان مسجلاً في هذه الجلسة من قبل.','Your attendance was already recorded for this session.'],['إحصائيات النظام','System statistics'],['ملخص للحسابات والبيانات المحفوظة حالياً في النظام.','A summary of accounts and data currently stored in the system.'],['إجمالي الحسابات','Total accounts'],['الطلاب','Students'],['الدكاترة','Instructors'],['الجلسات المحفوظة حالياً','Sessions currently stored'],['سجلات الحضور المحفوظة حالياً','Attendance records currently stored'],['الحسابات المعطّلة','Disabled accounts'],['تحديث','Refresh'],['جاري تحميل الإحصائيات...','Loading statistics...'],['تعذر تحميل الإحصائيات. تحقق من الاتصال ثم حاول مجدداً.','Could not load statistics. Check your connection and try again.'],['هذه الإحصائيات متاحة للمالك فقط.','These statistics are available to the owner only.']
+];
+const arToEn=new Map(translations), enToAr=new Map(translations.map(([a,b])=>[b,a]));
+const languageKey='cems_attendance_language';
+let language=localStorage.getItem(languageKey)==='en'?'en':'ar';
+const keys=translations.map(x=>x[0]).sort((a,b)=>b.length-a.length);
+const reverseKeys=translations.map(x=>x[1]).sort((a,b)=>b.length-a.length);
+function translateText(value,target=language){
+ let out=String(value??'');
+ const pairs=target==='en'?keys.map(k=>[k,arToEn.get(k)]):reverseKeys.map(k=>[k,enToAr.get(k)]);
+ for(const [from,to] of pairs) if(out.includes(from)) out=out.split(from).join(to);
+ return out;
+}
+function applyLanguage(){
+ document.documentElement.lang=language;document.documentElement.dir=language==='ar'?'rtl':'ltr';
+ document.body.style.direction=language==='ar'?'rtl':'ltr';document.title=language==='ar'?'نظام الحضور الإلكتروني | كلية العلوم الهندسية والطبية':'University Attendance System | College of Engineering and Medical Sciences';const description=document.querySelector('meta[name="description"]');if(description)description.content=language==='ar'?'نظام الحضور الإلكتروني بكلية العلوم الهندسية والطبية – الخرطوم.':'Electronic attendance system for the College of Engineering and Medical Sciences – Khartoum.';
+ const button=document.getElementById('languageBtn');if(button)button.textContent=language==='ar'?'English':'العربية';
+ const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ let node;while((node=walker.nextNode())){const next=translateText(node.nodeValue);if(next!==node.nodeValue)node.nodeValue=next;}
+ document.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el=>{
+  for(const attr of ['placeholder','aria-label','title'])if(el.hasAttribute(attr)){const v=translateText(el.getAttribute(attr));if(v!==el.getAttribute(attr))el.setAttribute(attr,v);}
+ });
+}
+window.cemsTranslate=translateText;
+window.showGuidance=function(title,message,steps=[],kind='info'){
+ const root=document.getElementById('appDialog');if(!root)return;
+ document.getElementById('dialogTitle').textContent=title;
+ document.getElementById('dialogMessage').textContent=message;
+ document.getElementById('dialogIcon').textContent=kind==='success'?'✓':'i';
+ const list=document.getElementById('dialogSteps');list.innerHTML=steps.map(x=>'<li>'+escapeHtml(x)+'</li>').join('');
+ root.classList.remove('hidden');applyLanguage();
+ document.getElementById('dialogClose').focus();
+};
+function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+window.askConfirm=function(title,message,yes='Confirm',no='Cancel'){
+ return new Promise(resolve=>{
+  const root=document.getElementById('appDialog'),list=document.getElementById('dialogSteps');
+  document.getElementById('dialogTitle').textContent=title;document.getElementById('dialogMessage').textContent=message;list.innerHTML='';
+  const close=document.getElementById('dialogClose');close.textContent=no;
+  const old=close.onclick,yesBtn=document.createElement('button');yesBtn.className='btn full';yesBtn.type='button';yesBtn.textContent=yes;yesBtn.style.marginTop='8px';close.before(yesBtn);
+  const finish=value=>{root.classList.add('hidden');yesBtn.remove();close.textContent=language==='ar'?'تمام':'Done';close.onclick=null;yesBtn.onclick=null;resolve(value);};
+  close.onclick=()=>finish(false);yesBtn.onclick=()=>finish(true);root.classList.remove('hidden');applyLanguage();
+ });
+};
+document.getElementById('dialogClose').addEventListener('click',()=>document.getElementById('appDialog').classList.add('hidden'));
+window.toast=function(message,kind){
+ const el=document.getElementById('toast');if(!el)return;
+ el.textContent=translateText(message);el.dataset.kind=kind||( /تم |بنجاح|نجاح/.test(message)?'success':/تعذر|فشل|غير صحيح|انتهت صلاحيته/.test(message)?'error':'info');
+ el.classList.remove('hidden');clearTimeout(window.cemsToastTimer);window.cemsToastTimer=setTimeout(()=>el.classList.add('hidden'),4200);
+};
+window.authErrorMessage=function(error){
+ const code=error?.code||'';
+ const messages={
+ 'auth/invalid-credential':'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+ 'auth/user-not-found':'لا يوجد حساب بهذا البريد الإلكتروني.',
+ 'auth/wrong-password':'كلمة المرور غير صحيحة.',
+ 'auth/email-already-in-use':'هذا البريد الإلكتروني مسجل بالفعل. جرّب تسجيل الدخول.',
+ 'auth/weak-password':'كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل.',
+ 'auth/invalid-email':'صيغة البريد الإلكتروني غير صحيحة.',
+ 'auth/too-many-requests':'محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.',
+ 'auth/network-request-failed':'تعذر الاتصال بالإنترنت. تحقق من الاتصال وحاول مجدداً.',
+ 'auth/user-disabled':'تم تعطيل هذا الحساب. تواصل مع إدارة النظام.'
+ };
+ return messages[code]||error?.message||'تعذر إكمال العملية. تحقق من البيانات وحاول مرة أخرى.';
+};
+const langButton=document.getElementById('languageBtn');
+if(langButton)langButton.onclick=()=>{language=language==='ar'?'en':'ar';localStorage.setItem(languageKey,language);applyLanguage();};
+const appInfoButton=document.getElementById('appInfoBtn');
+if(appInfoButton)appInfoButton.onclick=()=>{
+ if(typeof window.showGuidance==='function')window.showGuidance('معلومات التطبيق','CEMS Attendance هو نظام إلكتروني لتسجيل وإدارة حضور المحاضرات بكلية العلوم الهندسية والطبية – الخرطوم. صُمم لتسهيل تسجيل حضور الطلاب عبر رمز QR ومساعدة أعضاء هيئة التدريس في إدارة جلسات الحضور ومتابعة التقارير.',['تسجيل دخول آمن بعد تأكيد البريد الإلكتروني.','تسجيل حضور الطالب بمسح رمز QR الخاص بالجلسة.','إدارة جلسات الحضور ومتابعة عدد الحاضرين للدكتور.','إرسال تقارير الحضور إلى بريد الاستلام المحدد.','يمكن تغيير لغة الواجهة من زر اللغة أعلى الصفحة.'],'info');
+ else {const root=document.getElementById('appDialog');if(root){document.getElementById('dialogTitle').textContent='معلومات التطبيق';document.getElementById('dialogMessage').textContent='CEMS Attendance — نظام الحضور الإلكتروني بكلية العلوم الهندسية والطبية – الخرطوم.';document.getElementById('dialogSteps').innerHTML='';root.classList.remove('hidden');}}
+};
+const observer=new MutationObserver(records=>{for(const r of records){if(r.type==='childList'){r.addedNodes.forEach(n=>{if(n.nodeType===Node.TEXT_NODE)n.nodeValue=translateText(n.nodeValue);else if(n.nodeType===Node.ELEMENT_NODE){const walker=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let t;while((t=walker.nextNode()))t.nodeValue=translateText(t.nodeValue);const attrs=[n,...n.querySelectorAll('[placeholder],[aria-label],[title]')];attrs.forEach(el=>{for(const a of ['placeholder','aria-label','title'])if(el.hasAttribute(a))el.setAttribute(a,translateText(el.getAttribute(a)));});}})}else if(r.type==='characterData'){const v=translateText(r.target.nodeValue);if(v!==r.target.nodeValue)r.target.nodeValue=v;}}});
+observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+applyLanguage();
+})();
+</script>
+</body></html>
