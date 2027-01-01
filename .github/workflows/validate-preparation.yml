@@ -5,6 +5,7 @@ on:
     branches:
       - feature/attendance-only-rebuild
       - perf/smoother-low-overhead-ui
+      - feature/bilingual-auth-polished-messages
       - main
   pull_request:
     branches:
