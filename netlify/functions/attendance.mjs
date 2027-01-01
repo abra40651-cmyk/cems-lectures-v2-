@@ -21,7 +21,7 @@ const DOCTOR_ACTIVATIONS='cems_v2_doctorActivations';
 const DOCTOR_ACTIVATION_CUTOFF_MS=Date.parse('2027-01-01T00:00:00Z');
 const DOCTOR_ACTIVATION_TTL_MS=10*60*1000;
 async function createProfile(request,b) {
-  const token=(request.headers.get('authorization')||'').replace(/^Bearer\\s+/i,'');
+  const token=(request.headers.get('authorization')||'').replace(/^Bearer\s+/i,'');
   if(!token) throw Object.assign(new Error('سجّل الدخول أولاً.'),{status:401});
   const claims=await auth().verifyIdToken(token);
   if(claims.email_verified!==true&&String(claims.email||'').toLowerCase()!==OWNER_EMAIL) throw Object.assign(new Error('أكد بريدك الإلكتروني أولاً.'),{status:403});
