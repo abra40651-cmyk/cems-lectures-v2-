@@ -18,14 +18,28 @@ function mailer() {
 }
 function mailFrom(){const address=process.env.SMTP_FROM_EMAIL||process.env.SMTP_USER;const name=process.env.SMTP_FROM_NAME||'جامعة CEMS';if(!address)throw new Error('SMTP_FROM_EMAIL غير مضبوط.');return {address,name};}
 const DOCTOR_ACTIVATIONS='cems_v2_doctorActivations';
+const DOCTOR_ACTIVATION_CUTOFF_MS=Date.parse('2027-01-01T00:00:00Z');
 const DOCTOR_ACTIVATION_TTL_MS=10*60*1000;
+async function createProfile(request,b) {
+  const token=(request.headers.get('authorization')||'').replace(/^Bearer\\s+/i,'');
+  if(!token) throw Object.assign(new Error('سجّل الدخول أولاً.'),{status:401});
+  const claims=await auth().verifyIdToken(token);
+  if(claims.email_verified!==true&&String(claims.email||'').toLowerCase()!==OWNER_EMAIL) throw Object.assign(new Error('أكد بريدك الإلكتروني أولاً.'),{status:403});
+  const name=clean(b.name,120), phone=clean(b.phone,40), roleName=b.role==='doctor'?'doctor':'student';
+  if(name.split(' ').filter(Boolean).length<4||!phone) throw Object.assign(new Error('أكمل الاسم الرباعي ورقم الهاتف.'),{status:400});
+  const ref=db().collection('cems_v2_users').doc(claims.uid), existing=await ref.get();
+  if(existing.exists) return json(existing.data());
+  const data={name,phone,email:String(claims.email||'').toLowerCase(),role:roleName,status:roleName==='doctor'?'pending_doctor_activation':'active',createdAt:FieldValue.serverTimestamp()};
+  await ref.create(data);
+  return json({...data,createdAt:null});
+}
 async function createDoctorActivation(user,b) {
   if(!user.owner) throw Object.assign(new Error('إصدار رموز التفعيل متاح للمالك فقط.'),{status:403});
   const uid=clean(b.uid,128);
   if(!uid||uid===user.uid) throw Object.assign(new Error('الحساب المحدد غير صالح.'),{status:400});
   const userRef=db().collection('cems_v2_users').doc(uid), activationRef=db().collection(DOCTOR_ACTIVATIONS).doc(uid);
   const target=await userRef.get();
-  if(!target.exists||target.data().role!=='doctor'||target.data().status==='active') throw Object.assign(new Error('حساب الدكتور غير موجود أو مفعل بالفعل.'),{status:409});
+  if(!target.exists||target.data().role!=='doctor'||target.data().doctorActivatedAt) throw Object.assign(new Error('حساب الدكتور غير موجود أو مفعل بالفعل.'),{status:409});
   const code=String(randomInt(100000,1000000)), now=Date.now();
   await activationRef.set({uid,codeHash:sha(uid+':'+code),attempts:0,locked:false,expiresAt:Timestamp.fromMillis(now+DOCTOR_ACTIVATION_TTL_MS),createdAt:FieldValue.serverTimestamp(),createdBy:user.uid});
   return json({ok:true,code,expiresAt:now+DOCTOR_ACTIVATION_TTL_MS});
@@ -96,7 +110,11 @@ async function signedIn(req) {
   user.owner=user.email===OWNER_EMAIL;
   if(!user.owner&&!user.emailVerified) throw Object.assign(new Error('أكد بريدك الإلكتروني أولاً.'),{status:403});
   if(user.status==='disabled') throw Object.assign(new Error('هذا الحساب معطّل.'),{status:403});
-  if(user.role==='doctor'&&user.status!=='active') throw Object.assign(new Error('حساب الدكتور قيد التفعيل. أدخل رمز التفعيل الذي استلمته من إدارة النظام.'),{status:403});
+  if(user.role==='doctor') {
+    const account=await auth().getUser(claims.uid), createdAt=Date.parse(account.metadata.creationTime||'');
+    const activationRequired=Number.isFinite(createdAt)&&createdAt>=DOCTOR_ACTIVATION_CUTOFF_MS;
+    if(user.status!=='active'||(activationRequired&&!user.doctorActivatedAt)) throw Object.assign(new Error('حساب الدكتور قيد التفعيل. أدخل رمز التفعيل الذي استلمته من إدارة النظام.'),{status:403});
+  }
   return user;
 }
 function role(user, expected) { if(user.owner && expected.includes('doctor')) return; if(!expected.includes(user.role)) throw Object.assign(new Error('ما عندك صلاحية للعملية دي.'),{status:403}); }
@@ -337,6 +355,7 @@ export default async request=>{
     const body=await request.json();
     if(!body||typeof body!=='object'||Array.isArray(body))return fail('بيانات الطلب غير صحيحة.');
     if(body.action==='sendVerification') return await sendVerificationRequest(request);
+    if(body.action==='createProfile') return await createProfile(request,body);
     if(body.action==='verifyDoctorActivation') return await verifyDoctorActivation(request,body);
     const user=await signedIn(request);
     switch(body.action) {
