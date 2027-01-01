@@ -20,7 +20,8 @@ service cloud.firestore {
         request.resource.data.name.size() >= 8 &&
         request.resource.data.name.size() <= 120 &&
         request.resource.data.phone is string &&
-        request.resource.data.status == 'active' &&
+        ((request.resource.data.role == 'student' && request.resource.data.status == 'active') ||
+         (request.resource.data.role == 'doctor' && request.resource.data.status == 'pending_doctor_activation')) &&
         request.auth.token.email_verified == true;
       allow update: if (owner() && (resource.data.role != 'owner' || request.resource.data.role == 'owner')) ||
         (student() && request.auth.uid == uid &&
