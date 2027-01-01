@@ -19,7 +19,7 @@ function mailer() {
 function mailFrom(){const address=process.env.SMTP_FROM_EMAIL||process.env.SMTP_USER;const name=process.env.SMTP_FROM_NAME||'جامعة CEMS';if(!address)throw new Error('SMTP_FROM_EMAIL غير مضبوط.');return {address,name};}
 const DOCTOR_ACTIVATIONS='cems_v2_doctorActivations';
 const DOCTOR_ACTIVATION_CUTOFF_MS=Date.parse('2027-01-01T00:00:00Z');
-const DOCTOR_ACTIVATION_TTL_MS=10*60*1000;
+const DOCTOR_ACTIVATION_TTL_MS=60*60*1000;
 async function createProfile(request,b) {
   const token=(request.headers.get('authorization')||'').replace(/^Bearer\s+/i,'');
   if(!token) throw Object.assign(new Error('سجّل الدخول أولاً.'),{status:401});
